@@ -164,10 +164,11 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | 每 N 分钟周期拉取（`0` = 关闭，最大 `10080`） |
 | `cwdMap` | `[]` | 恢复期 cwd 投影表 `[{from, to}]`（最长前缀优先；未命中的跨平台 cwd 归一到 `<sessionRoot>/--unmapped--`，只读） |
 | `followSessionSymlinks` | `false` | 是否跟随 realpath 仍在 `sessionRoot` 内的符号链接（Android/proot 诊断） |
+| `forkRetentionDays` | `0` | fork 保留窗口（天）：`0`（默认）保留全部 fork；`N` 表示每次推送前清理超过 `N` 天的已提交 fork（`30` 即按月策略）。未提交的 fork 永不触碰；删除的字节仍留在镜像历史里 |
 | `confirmVia` | `auto` | 确认通道：`auto`（优先 userQuestions，其次 approval）、`userQuestions`、`approval` |
 
 <details>
-<summary>完整配置表（24 个键）</summary>
+<summary>完整配置表（25 个键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -187,6 +188,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | 每 N 分钟周期拉取（`0` = 关闭，最大 `10080`） |
 | `cwdMap` | `[]` | 恢复期 cwd 投影表 `[{from, to}]`（最长前缀优先；未命中的跨平台 cwd 归一到 `<sessionRoot>/--unmapped--`，只读） |
 | `followSessionSymlinks` | `false` | 是否跟随 realpath 仍在 `sessionRoot` 内的符号链接（Android/proot 诊断） |
+| `forkRetentionDays` | `0` | fork 保留窗口（天）：`0`（默认）保留全部 fork；`N` 表示每次推送前清理超过 `N` 天的已提交 fork（`30` 即按月策略）。未提交的 fork 永不触碰；删除的字节仍留在镜像历史里 |
 | `confirmVia` | `auto` | 确认通道：`auto`（优先 userQuestions，其次 approval）、`userQuestions`、`approval` |
 | `graceMs` | `10000` | git 终止宽限（毫秒） |
 | `commandTimeoutMs` | `120000` | 单条命令超时（毫秒） |
