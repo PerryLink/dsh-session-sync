@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-hero-en-dark.webp">
-  <img src="docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: dos dispositivos copian $DSH_HOME/sessions como bytes opacos a un worktree git y lo sincronizan con un remoto propio; el pull hace un merge de tres vías por archivo que conserva ambos lados (la versión remota como archivo fork) y nunca hace force-push.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: dos dispositivos copian $DSH_HOME/sessions como bytes opacos a un worktree git y lo sincronizan con un remoto propio; el pull hace un merge de tres vías por archivo que conserva ambos lados (la versión remota como archivo fork) y nunca hace force-push.">
 </picture>
 
 # dsh-session-sync
@@ -42,11 +42,11 @@ dsh plugin --profile <name> add dsh-session-sync
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-flow-v5-dark.svg">
-    <img src="docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="Estructura de dsh-session-sync: el dispositivo A copia por bytes y confirma $DSH_HOME/sessions, y el push cruza la puerta de confirmación hacia tu remoto git; el dispositivo B hace fetch, ejecuta un merge de tres vías por archivo (base/ours/theirs) y restaura las sesiones localmente, conservando los bytes remotos divergentes como archivos fork en la ruta original; los archivos fork nunca se borran ni se sobrescriben.">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-dark.svg">
+    <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="Estructura de dsh-session-sync: el dispositivo A copia por bytes y confirma $DSH_HOME/sessions, y el push cruza la puerta de confirmación hacia tu remoto git; el dispositivo B hace fetch, ejecuta un merge de tres vías por archivo (base/ours/theirs) y restaura las sesiones localmente, conservando los bytes remotos divergentes como archivos fork en la ruta original; los archivos fork nunca se borran ni se sobrescriben.">
   </picture>
 
-![dsh-session-sync: ejecución real de terminal](docs/assets/dsh-session-sync-demo.gif)
+![dsh-session-sync: ejecución real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *Repetición animada de una ejecución real registrada en este repositorio.*
 

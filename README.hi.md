@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-hero-en-dark.webp">
-  <img src="docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: दो डिवाइस $DSH_HOME/sessions को अपारदर्शी बाइट्स के रूप में git worktree में मिरर करके आपके अपने रिमोट से सिंक करते हैं; pull पर प्रति-फ़ाइल तीन-तरफ़ा merge दोनों पक्ष रखता है (रिमोट संस्करण fork फ़ाइल के रूप में) और कभी force-push नहीं करता।">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: दो डिवाइस $DSH_HOME/sessions को अपारदर्शी बाइट्स के रूप में git worktree में मिरर करके आपके अपने रिमोट से सिंक करते हैं; pull पर प्रति-फ़ाइल तीन-तरफ़ा merge दोनों पक्ष रखता है (रिमोट संस्करण fork फ़ाइल के रूप में) और कभी force-push नहीं करता।">
 </picture>
 
 # dsh-session-sync
@@ -42,11 +42,11 @@ dsh plugin --profile <name> add dsh-session-sync
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-flow-v5-dark.svg">
-    <img src="docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync संरचना: डिवाइस A $DSH_HOME/sessions को बाइट-मिरर और commit करता है, फिर push पुष्टि गेट से होकर आपके git रिमोट तक जाता है; डिवाइस B fetch करता है, प्रति-फ़ाइल तीन-तरफ़ा merge (base/ours/theirs) चलाता है और सत्रों को स्थानीय रूप से पुनर्स्थापित करता है, विचलित रिमोट बाइट्स को मूल पथ पर fork फ़ाइलों के रूप में रखता है; fork फ़ाइलें कभी हटाई या अधिलिखित नहीं होतीं।">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-dark.svg">
+    <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync संरचना: डिवाइस A $DSH_HOME/sessions को बाइट-मिरर और commit करता है, फिर push पुष्टि गेट से होकर आपके git रिमोट तक जाता है; डिवाइस B fetch करता है, प्रति-फ़ाइल तीन-तरफ़ा merge (base/ours/theirs) चलाता है और सत्रों को स्थानीय रूप से पुनर्स्थापित करता है, विचलित रिमोट बाइट्स को मूल पथ पर fork फ़ाइलों के रूप में रखता है; fork फ़ाइलें कभी हटाई या अधिलिखित नहीं होतीं।">
   </picture>
 
-![dsh-session-sync का असली टर्मिनल रन](docs/assets/dsh-session-sync-demo.gif)
+![dsh-session-sync का असली टर्मिनल रन](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *इस रिपॉज़िटरी में दर्ज असली रन का एनिमेटेड रीप्ले।*
 

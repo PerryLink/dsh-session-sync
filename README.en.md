@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-hero-en-dark.webp">
-  <img src="docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: two devices mirror $DSH_HOME/sessions as opaque bytes into a git worktree, commit and sync to a remote you own; pull runs a per-file three-way merge that keeps both sides (the remote version as a fork file) and never force-pushes.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-en-light.webp" width="100%" alt="dsh-session-sync: two devices mirror $DSH_HOME/sessions as opaque bytes into a git worktree, commit and sync to a remote you own; pull runs a per-file three-way merge that keeps both sides (the remote version as a fork file) and never force-pushes.">
 </picture>
 
 # dsh-session-sync
@@ -44,8 +44,8 @@ dsh plugin --profile <name> add dsh-session-sync
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-flow-v5-dark.svg">
-    <img src="docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync structure: device A byte-mirrors and commits $DSH_HOME/sessions, then push crosses the confirmation gate into the git remote you own; device B fetches, runs a per-file three-way merge (base/ours/theirs) and restores the sessions locally, keeping divergent remote bytes as fork files at the original path; fork files are never deleted or overwritten.">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-dark.svg">
+    <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync structure: device A byte-mirrors and commits $DSH_HOME/sessions, then push crosses the confirmation gate into the git remote you own; device B fetches, runs a per-file three-way merge (base/ours/theirs) and restores the sessions locally, keeping divergent remote bytes as fork files at the original path; fork files are never deleted or overwritten.">
   </picture>
 </p>
 
@@ -118,7 +118,7 @@ $DSH_HOME/sessions ──mirror──▶ commit ──push──▶ [sessions] �
 
 ### Examples
 
-![dsh-session-sync: real terminal run](docs/assets/dsh-session-sync-demo.gif)
+![dsh-session-sync: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *Animated replay of a real run recorded in this repository.*
 

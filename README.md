@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-hero-zh-dark.webp">
-  <img src="docs/assets/dsh-session-sync-hero-zh-light.webp" width="100%" alt="dsh-session-sync：两台设备把 $DSH_HOME/sessions 按不透明字节镜像进 git 工作树并提交，推送到你自己的远端；拉取时逐文件三方合并，分歧两边都留（远端版本存为 fork 文件），绝不 force-push。">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-zh-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-hero-zh-light.webp" width="100%" alt="dsh-session-sync：两台设备把 $DSH_HOME/sessions 按不透明字节镜像进 git 工作树并提交，推送到你自己的远端；拉取时逐文件三方合并，分歧两边都留（远端版本存为 fork 文件），绝不 force-push。">
 </picture>
 
 # dsh-session-sync
@@ -40,7 +40,7 @@ dsh plugin --profile <name> add dsh-session-sync
 
 ## 它是什么
 
-![dsh-session-sync 真实终端运行](docs/assets/dsh-session-sync-demo.gif)
+![dsh-session-sync 真实终端运行](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *本仓库一次真实运行的动图回放。*
 
@@ -48,8 +48,8 @@ dsh plugin --profile <name> add dsh-session-sync
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-session-sync-flow-v5-dark.svg">
-    <img src="docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync 结构图：设备 A 的 $DSH_HOME/sessions 经字节镜像与提交，越过确认门推送到你自己的 git 远端；设备 B 拉取后逐文件三方合并（base/ours/theirs），再把会话恢复到本机，分歧时本地保留原路径、远端字节存为 fork 文件；fork 文件永不被删除或覆盖。">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-dark.svg">
+    <img src="https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-flow-v5-light.svg" width="100%" alt="dsh-session-sync 结构图：设备 A 的 $DSH_HOME/sessions 经字节镜像与提交，越过确认门推送到你自己的 git 远端；设备 B 拉取后逐文件三方合并（base/ours/theirs），再把会话恢复到本机，分歧时本地保留原路径、远端字节存为 fork 文件；fork 文件永不被删除或覆盖。">
   </picture>
 </p>
 
