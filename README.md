@@ -164,10 +164,11 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | 每 N 分钟周期拉取（`0` = 关闭，最大 `10080`） |
 | `cwdMap` | `[]` | 恢复期 cwd 投影表 `[{from, to}]`（最长前缀优先；未命中的跨平台 cwd 归一到 `<sessionRoot>/--unmapped--`，只读） |
 | `followSessionSymlinks` | `false` | 是否跟随 realpath 仍在 `sessionRoot` 内的符号链接（Android/proot 诊断） |
+| `importMode` | `all` | 下行导入过滤：`all` 恢复镜像里全部会话；`non-archived` 跳过标记归档的会话（上行永远完整；取消后下一次拉取补全完整列表） |
 | `confirmVia` | `auto` | 确认通道：`auto`（优先 userQuestions，其次 approval）、`userQuestions`、`approval` |
 
 <details>
-<summary>完整配置表（24 个键）</summary>
+<summary>完整配置表（25 个键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -187,6 +188,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | 每 N 分钟周期拉取（`0` = 关闭，最大 `10080`） |
 | `cwdMap` | `[]` | 恢复期 cwd 投影表 `[{from, to}]`（最长前缀优先；未命中的跨平台 cwd 归一到 `<sessionRoot>/--unmapped--`，只读） |
 | `followSessionSymlinks` | `false` | 是否跟随 realpath 仍在 `sessionRoot` 内的符号链接（Android/proot 诊断） |
+| `importMode` | `all` | 下行导入过滤：`all` 恢复镜像里全部会话；`non-archived` 跳过标记归档的会话（上行永远完整；取消后下一次拉取补全完整列表） |
 | `confirmVia` | `auto` | 确认通道：`auto`（优先 userQuestions，其次 approval）、`userQuestions`、`approval` |
 | `graceMs` | `10000` | git 终止宽限（毫秒） |
 | `commandTimeoutMs` | `120000` | 单条命令超时（毫秒） |
@@ -302,6 +304,10 @@ cwdMap:
 
 - `sync_status` 新增 `skippedSymlinks` / `skippedSymlinkPaths`（数量与路径样本）、`followedSymlinks`，push 结果也会带同类 warning；
 - `followSessionSymlinks: true`（默认 `false`）只跟随 `realpath` 仍落在 `sessionRoot` 内的链接，越界链接一律跳过并计数。
+
+### 归档状态与导入过滤
+
+上行（sync up）永远完整：归档与否，所有会话都镜像并推送；每台使用明文 git 后端的设备还会把自己的归档集合发布到 `status/<deviceId>.json`（按会话取 `at` 最新者；取消归档写一条墓碑）。下行可选：`importMode: non-archived` 时，拉取只导入未被标记归档的会话，其余留在镜像里、不会删除本地副本。导入步骤在每次拉取时都会执行（即使远端没有新提交），因此取消勾选后下一次拉取就会补全整个列表。归档状态读自宿主的 workspace 注册表（已打开的 `workspace` 存储领域，退回会话根目录旁的 `storages/workspace.json`）；本机注册表与远端清单都读不到时按旧行为全量导入，且仅在完全没有任何归档状态可用时于拉取结果中警告一次。归档状态发布与导入过滤仅适用于明文 git 后端；加密后端只合并镜像。
 
 ## 已知限制
 

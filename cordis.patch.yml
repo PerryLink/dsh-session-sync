@@ -57,6 +57,14 @@
         # (Android/proot link2symlink hosts). Default false keeps "never follow
         # symlinks"; skipped links are counted and listed in sync_status.
         followSessionSymlinks: false
+        # Import mode for the pull/restore direction. sync UP is never filtered:
+        # every session (archived or not) is mirrored and pushed as a backup, and
+        # every device publishes its archive set to status/<deviceId>.json.
+        # all (default) imports everything in the mirror; non-archived skips
+        # importing sessions flagged archived (merged per session, latest wins).
+        # Unchecking it re-imports the full list on the next pull, because the
+        # backup still holds every session.
+        importMode: all
         # Subprocess tuning: grace period for git kills, per-command timeout,
         # and the per-stream collected-output cap.
         graceMs: 10000

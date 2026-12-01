@@ -44,7 +44,10 @@ async function makeTemp() {
   return { root, clean: () => fs.rm(root, { recursive: true, force: true }) }
 }
 
-async function setupDevice(root, name, deviceId, remotePath, events, onForks = (forkPaths) => { events.forks.push(...forkPaths) }) {
+async function setupDevice(root, name, deviceId, remotePath, events, extraOrOnForks = {}) {
+  // 第六参兼容两种形态：函数 = onForks 回调（上游形态）；对象 = 额外 deps（importMode 等）。
+  const extra = typeof extraOrOnForks === 'function' ? { onForks: extraOrOnForks } : extraOrOnForks
+  const onForks = extra.onForks ?? ((forkPaths) => { events.forks.push(...forkPaths) })
   const sessionRoot = path.join(root, name, 'sessions')
   const repoDir = path.join(root, name, 'repo')
   await fs.mkdir(sessionRoot, { recursive: true })
@@ -68,6 +71,7 @@ async function setupDevice(root, name, deviceId, remotePath, events, onForks = (
     reportError: (message) => { events.errors.push(message) },
     onForks,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
+    ...extra,
   })
   return { sessionRoot, repoDir, engine, git }
 }
@@ -390,4 +394,55 @@ test('pull awaits an asynchronous onForks callback before resolving', { skip: !G
   assert.equal(pull.ok, true, `B pull failed: ${pull.error}`)
   assert.equal(pull.forks.length, 1)
   assert.equal(callbackFinished, true, 'pull must await an async onForks callback before resolving')
+})
+
+test('importMode: push publishes the archive set; non-archived import filters, unchecking restores', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', '--initial-branch=main', remotePath], { stdio: 'ignore' })
+
+  const eventsA = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'device-aaaa', remotePath, eventsA, {
+    // 本机归档集合：session-aaa 归档，session-bbb 未归档。
+    readLocalArchiveSet: async () => new Set(['session-aaa']),
+  })
+
+  await writeSession(a.sessionRoot, 'proj/session-aaa/session.v4.jsonl.zstd', 'archived-session\n')
+  await writeSession(a.sessionRoot, 'proj/session-bbb/session.v4.jsonl.zstd', 'live-session\n')
+  const push = await a.engine.push()
+  assert.equal(push.ok, true, `A push failed: ${push.error}`)
+
+  // sync up 全量：两个会话（含归档的那个）都进了镜像/远端。
+  assert.equal(await readWorktree(a.repoDir, 'sessions/proj/session-aaa/session.v4.jsonl.zstd'), 'archived-session\n')
+  assert.equal(await readWorktree(a.repoDir, 'sessions/proj/session-bbb/session.v4.jsonl.zstd'), 'live-session\n')
+  // 归档清单随 push 发布。
+  const statusFile = path.join(a.repoDir, 'status', 'device-aaaa.json')
+  const published = JSON.parse(await fs.readFile(statusFile, 'utf8'))
+  assert.equal(published.deviceId, 'device-aaaa')
+  assert.deepEqual(published.entries['session-aaa'], { archived: true, at: published.entries['session-aaa'].at })
+  assert.equal(typeof published.entries['session-aaa'].at, 'number')
+  assert.equal(published.entries['session-bbb'], undefined, 'a never-archived session has no entry')
+
+  // B 以 non-archived 模式拉取：只导入未归档会话。
+  const b = await setupDevice(root, 'B', 'device-bbbb', remotePath, { meta: [], errors: [], forks: [] }, {
+    importMode: 'non-archived',
+  })
+  const pull1 = await b.engine.pull()
+  assert.equal(pull1.ok, true, `B pull failed: ${pull1.error}`)
+  assert.equal(pull1.archivedSkipped, 1)
+  assert.equal(pull1.restored, 1)
+  await assert.rejects(fs.readFile(path.join(b.sessionRoot, 'proj', 'session-aaa', 'session.v4.jsonl.zstd')), { code: 'ENOENT' })
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 'proj', 'session-bbb', 'session.v4.jsonl.zstd'), 'utf8'), 'live-session\n')
+
+  // 取消过滤（同一仓库/会话根，新引擎 = 'all'）：不需要远端新提交，下一次 pull 就补全。
+  const bAll = await setupDevice(root, 'B', 'device-bbbb', remotePath, { meta: [], errors: [], forks: [] }, {
+    importMode: 'all',
+  })
+  const pull2 = await bAll.engine.pull()
+  assert.equal(pull2.ok, true, `B (all) pull failed: ${pull2.error}`)
+  assert.equal(pull2.pulled, false, 'no new remote commits — the import pass alone must run')
+  assert.equal(pull2.archivedSkipped, 0)
+  assert.equal(pull2.restored, 1)
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 'proj', 'session-aaa', 'session.v4.jsonl.zstd'), 'utf8'), 'archived-session\n')
 })

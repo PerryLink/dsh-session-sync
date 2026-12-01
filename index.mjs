@@ -18,6 +18,8 @@
 // （缺失 = 失败关闭）。lib/ 零 DSH 依赖，服务只在边界接线。
 
 import { randomUUID } from 'node:crypto'
+import { promises as fs } from 'node:fs'
+import path from 'node:path'
 import Schema from '@deepseek-ai/schemastery'
 import { checkSessionLog, KNOWN_SESSION_EVENT_TYPES, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
@@ -29,6 +31,7 @@ import {
   COMMAND_NAME,
   CONFIRM_CHANNELS,
   DEFAULTS,
+  IMPORT_MODES,
   LIMITS,
   PLUGIN_NAME,
   SESSION_EVENTS,
@@ -126,6 +129,7 @@ export function probeIgnorableAppend() {
  * @property {'auto'|'userQuestions'|'approval'} [confirmVia] 确认通道（auto 优先 userQuestions）。
  * @property {ReadonlyArray<{from: string, to: string}>} [cwdMap] 恢复期 cwd 投影表（最长前缀优先；未命中的跨平台 cwd 归一到 sessionRoot/--unmapped--）。
  * @property {boolean} [followSessionSymlinks] 镜像时是否跟随 realpath 仍在 sessionRoot 内的符号链接（默认 false）。
+ * @property {'all'|'non-archived'} [importMode] 导入模式：all（默认）恢复镜像全部会话；non-archived 只导入未被标记归档的会话（归档会话仍全量备份，up 端不过滤）。
  * @property {number} [graceMs] git 子进程终止宽限（ms）。
  * @property {number} [commandTimeoutMs] 单条 git 命令超时（ms）。
  * @property {number} [maxOutputBytes] git 输出单流收集上限（字节）。
@@ -157,6 +161,7 @@ export const Config = Schema.object({
     to: Schema.string().required(),
   })).default([...DEFAULTS.CWD_MAP]),
   followSessionSymlinks: Schema.boolean().default(DEFAULTS.FOLLOW_SESSION_SYMLINKS),
+  importMode: Schema.union(Object.values(IMPORT_MODES)).default(DEFAULTS.IMPORT_MODE),
   graceMs: Schema.number().default(DEFAULTS.GRACE_MS),
   commandTimeoutMs: Schema.number().default(DEFAULTS.COMMAND_TIMEOUT_MS),
   maxOutputBytes: Schema.number().default(DEFAULTS.MAX_OUTPUT_BYTES),
@@ -190,6 +195,7 @@ export function resolveConfig(config = {}) {
     confirmVia: config.confirmVia ?? DEFAULTS.CONFIRM_VIA,
     cwdMap: normalizeCwdMap(config.cwdMap ?? DEFAULTS.CWD_MAP),
     followSessionSymlinks: config.followSessionSymlinks ?? DEFAULTS.FOLLOW_SESSION_SYMLINKS,
+    importMode: config.importMode ?? DEFAULTS.IMPORT_MODE,
     graceMs: config.graceMs ?? DEFAULTS.GRACE_MS,
     commandTimeoutMs: config.commandTimeoutMs ?? DEFAULTS.COMMAND_TIMEOUT_MS,
     maxOutputBytes: config.maxOutputBytes ?? DEFAULTS.MAX_OUTPUT_BYTES,
@@ -237,6 +243,9 @@ export function resolveConfig(config = {}) {
   }
   if (typeof resolved.followSessionSymlinks !== 'boolean') {
     throw badConfig('followSessionSymlinks must be a boolean')
+  }
+  if (!Object.values(IMPORT_MODES).includes(/** @type {any} */ (resolved.importMode))) {
+    throw badConfig(`importMode ${JSON.stringify(resolved.importMode)} must be one of all|non-archived`)
   }
   if (typeof resolved.commitName !== 'string' || resolved.commitName.trim().length === 0) {
     throw badConfig('commitName must be a non-empty string')
@@ -385,8 +394,8 @@ const TOOL_TEXT = {
 }
 
 /** sync_status 工具规范结果（与工具 schema 同构）。 */
-/** @typedef {{ok: boolean, branch: string, remote: string, head?: string, remoteHead?: string, ahead: number, behind: number, dirty: string[], forks: string[], diffStat: string, mergeInProgress: boolean, lastCommits: string[], lastPullAt?: number, lastPushAt?: number, lastError?: string, error?: string, skippedSymlinks?: number, skippedSymlinkPaths?: string[], followedSymlinks?: number, cwdMapped?: number, cwdUnmapped?: number, cwdProjectionSkipped?: number, cwdPlaceholder?: string, followSessionSymlinks?: boolean, warnings?: string[]}} StatusValue */
-/** @typedef {{ok: boolean, pulled?: boolean, merged?: boolean, adopted?: number, appended?: number, diverged?: number, forks?: string[], head?: string, restored?: number, cwdMapped?: number, cwdUnmapped?: number, liveSkipped?: number, keptLive?: string[], error?: string, warnings?: string[]}} PullValue */
+/** @typedef {{ok: boolean, branch: string, remote: string, head?: string, remoteHead?: string, ahead: number, behind: number, dirty: string[], forks: string[], diffStat: string, mergeInProgress: boolean, lastCommits: string[], lastPullAt?: number, lastPushAt?: number, lastError?: string, error?: string, skippedSymlinks?: number, skippedSymlinkPaths?: string[], followedSymlinks?: number, cwdMapped?: number, cwdUnmapped?: number, cwdProjectionSkipped?: number, cwdPlaceholder?: string, followSessionSymlinks?: boolean, importMode?: string, archivedFlagged?: number, warnings?: string[]}} StatusValue */
+/** @typedef {{ok: boolean, pulled?: boolean, merged?: boolean, adopted?: number, appended?: number, diverged?: number, forks?: string[], head?: string, restored?: number, archivedSkipped?: number, cwdMapped?: number, cwdUnmapped?: number, liveSkipped?: number, keptLive?: string[], error?: string, warnings?: string[]}} PullValue */
 /** @typedef {{ok: boolean, pushed?: boolean, head?: string, mirrored?: number, deleted?: number, resurrectSkipped?: number, resurrectSkippedPaths?: string[], remote?: string, skippedSymlinks?: number, skippedSymlinkPaths?: string[], error?: string, warnings?: string[]}} PushValue */
 
 /**
@@ -429,6 +438,8 @@ export function makeSyncStatusTool(engine, readMeta) {
           cwdProjectionSkipped: { type: 'integer' },
           cwdPlaceholder: { type: 'string' },
           followSessionSymlinks: { type: 'boolean' },
+          importMode: { type: 'string' },
+          archivedFlagged: { type: 'integer' },
           warnings: { type: 'array', items: { type: 'string' } },
         },
       },
@@ -483,6 +494,7 @@ export function makeSyncPullTool(deps) {
           forks: { type: 'array', items: { type: 'string' } },
           head: { type: 'string' },
           restored: { type: 'integer' },
+          archivedSkipped: { type: 'integer' },
           cwdMapped: { type: 'integer' },
           cwdUnmapped: { type: 'integer' },
           error: { type: 'string' },
@@ -515,6 +527,8 @@ export function makeSyncPullTool(deps) {
           appended: result.appended,
           diverged: result.diverged,
           forks: result.forks,
+          restored: result.restored,
+          archivedSkipped: result.archivedSkipped,
           head: result.head,
         }, deps.eventGate, (message) => deps.logger.warn(message))
       }
@@ -684,6 +698,39 @@ export function apply(ctx, config = {}) {
   const repoDir = resolveRepoDir(resolved.repoDir)
   assertNestingSafe(sessionRoot, repoDir)
 
+  // --- 本机归档集合（导入过滤 + 归档清单发布的边界接线）。
+  // 首选宿主已打开的 workspace 领域 global（live 值，免解析文件）；退回 workspace
+  // 存储文件 storages/workspace.json 的 global.archivedSessionIds。两者都不可用 →
+  // undefined（fail-open：按旧行为全量导入，并只警告一次）。
+  const workspaceStorageFile = path.join(path.dirname(sessionRoot), 'storages', 'workspace.json')
+  let archiveReaderWarned = false
+  const readLocalArchiveSet = async () => {
+    try {
+      const domain = ctx.storageDomain.get('workspace')
+      const handle = domain?.global
+      const value = handle?.get()
+      const ids = value !== null && typeof value === 'object'
+        ? /** @type {{archivedSessionIds?: unknown}} */ (value).archivedSessionIds
+        : undefined
+      if (Array.isArray(ids)) return new Set(ids.filter(id => typeof id === 'string'))
+    } catch {
+      // 领域读取失败不阻断：退回文件。
+    }
+    try {
+      const raw = await fs.readFile(workspaceStorageFile, 'utf8')
+      const parsed = JSON.parse(raw)
+      const ids = parsed?.global?.archivedSessionIds
+      if (Array.isArray(ids)) return new Set(ids.filter(id => typeof id === 'string'))
+    } catch {
+      // 文件不可用 → 下方一次性告警。
+    }
+    if (!archiveReaderWarned) {
+      archiveReaderWarned = true
+      warn('archive status unavailable: neither the workspace domain nor its storage file exposes archivedSessionIds; importMode falls back to importing every session')
+    }
+    return undefined
+  }
+
   // --- 同步元数据：ctx.storageDomain 领域 'session-sync'（异步打开，操作路径 await）。
   // V2 形态（A02）：effect 在 apply 帧内**同步注册**并持有打开句柄——异步 open 期间
   // 卸载时，disposer 仍会等到 promise 落定后关闭句柄，不会出现「INACTIVE_EFFECT
@@ -776,6 +823,8 @@ export function apply(ctx, config = {}) {
     // 活会话探针（#35/#39）：ctx.sessions.get 只返回宿主当前持有的会话。
     // 持有中的日志绝不在底下重写（seq 游标会过期）或删除（header 会丢）。
     isSessionLive: (sessionId) => ctx.sessions.get(SessionId(sessionId)) !== undefined,
+    importMode: resolved.importMode,
+    readLocalArchiveSet,
     reportMeta,
     reportError,
     logger,
@@ -938,6 +987,8 @@ export function apply(ctx, config = {}) {
           appended: result.appended,
           diverged: result.diverged,
           forks: result.forks,
+          restored: result.restored,
+          archivedSkipped: result.archivedSkipped,
           head: result.head,
         }, eventGate, warn)
       }
