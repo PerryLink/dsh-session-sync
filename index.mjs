@@ -605,18 +605,13 @@ export function makeSyncPruneTool(deps) {
     name: TOOL_PRUNE,
     description: TOOL_TEXT.en.pruneDescription,
     parameters: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        olderThanDays: {
-          type: 'number',
-          minimum: 0,
-          description: 'Age window in days: forks at least this old are candidates. Defaults to the configured forkRetentionDays, or 0 (every fork) when the policy is off.',
-        },
-        apply: {
-          type: 'boolean',
-          description: 'false (default) lists the candidates; true deletes them, commits the deletion, and reports the recovery commit. Requires user confirmation.',
-        },
+      olderThanDays: {
+        type: 'number',
+        description: 'Age window in days: forks at least this old are candidates. Defaults to the configured forkRetentionDays, or 0 (every fork) when the policy is off. Clamped to 0 or above.',
+      },
+      apply: {
+        type: 'boolean',
+        description: 'false (default) lists the candidates; true deletes them, commits the deletion, and reports the recovery commit. Requires user confirmation.',
       },
     },
     output: {
