@@ -3,3 +3,4 @@ dev/
 *.tgz
 *.tmp
 .rc6-check/
+.tmp/
