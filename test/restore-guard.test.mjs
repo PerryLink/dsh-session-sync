@@ -100,7 +100,7 @@ test('a live-ahead projected log is classified liveAheadSkipped, not diverged', 
   assert.deepEqual(await fs.readFile(f.livePath), grown, 'the live tail must survive')
 })
 
-test('a live readFile rejection is treated as absent and the mirror still writes', async (t) => {
+test('an unreadable live log is left untouched and counted, never overwritten', async (t) => {
   const { root, clean } = await makeTemp()
   t.after(clean)
   const sessionRoot = path.join(root, 'sessions')
@@ -123,9 +123,42 @@ test('a live readFile rejection is treated as absent and the mirror still writes
   } finally {
     fs.readFile = origReadFile
   }
-  assert.equal(result.restored, 1, 'read failure must fall through to the write')
+  // 「读不动」不是「不存在」：目标存在却读不了时写回去就是覆盖未知字节，因此
+  // 与宿主活性探针同向失败闭合——不写、计数、由 pull 警告告知。
+  assert.equal(result.restored, 0, 'an unreadable target must not be rewritten')
+  assert.equal(result.unreadableSkipped, 1)
   assert.equal(result.liveAheadSkipped, 0)
   assert.equal(result.divergedSkipped, 0)
+  assert.deepEqual(await fs.readFile(livePath), Buffer.from('frame-A\nframe-B\n'), 'the unread bytes must survive')
+})
+
+test('an ENOENT between lstat and read still falls through to the write', async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const sessionRoot = path.join(root, 'sessions')
+  const mirrorRoot = path.join(root, 'repo', 'sessions')
+  await fs.mkdir(path.join(sessionRoot, 's1'), { recursive: true })
+  await fs.mkdir(path.join(mirrorRoot, 's1'), { recursive: true })
+  const livePath = path.join(sessionRoot, 's1', 'session.v4.jsonl')
+  await fs.writeFile(path.join(mirrorRoot, 's1', 'session.v4.jsonl'), 'frame-A\n')
+  await fs.writeFile(livePath, 'frame-A\nframe-B\n')
+  const origReadFile = fs.readFile
+  // 模拟目标在 lstat 之后、读取之前被删除的竞态窗口。真实的 ENOENT 意味着文件
+  // 已不存在，这里让读操作报 ENOENT 而不是真的删除，正是为了验证该分支。
+  fs.readFile = /** @type {typeof fs.readFile} */ (async (p, ...rest) => {
+    if (typeof p === 'string' && path.resolve(p) === path.resolve(livePath)) {
+      throw Object.assign(new Error('simulated race'), { code: 'ENOENT' })
+    }
+    return origReadFile(p, ...rest)
+  })
+  let result
+  try {
+    result = await restoreSessionRoot({ mirrorRoot, sessionRoot })
+  } finally {
+    fs.readFile = origReadFile
+  }
+  assert.equal(result.restored, 1, 'a vanished target is a lossless recreate')
+  assert.equal(result.unreadableSkipped, 0)
   assert.deepEqual(await fs.readFile(livePath), Buffer.from('frame-A\n'))
 })
 
@@ -440,7 +473,7 @@ test('absent mirrorRoot returns the full zero shape including guard counters', a
   assert.deepEqual(result, {
     restored: 0, unchanged: 0, skipped: 0, tracked: 0,
     cwdMapped: 0, cwdUnmapped: 0, cwdProjectionSkipped: 0,
-    liveAheadSkipped: 0, divergedSkipped: 0, liveSkipped: 0,
+    liveAheadSkipped: 0, divergedSkipped: 0, liveSkipped: 0, unreadableSkipped: 0,
   })
 })
 
