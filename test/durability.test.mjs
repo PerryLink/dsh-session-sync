@@ -21,7 +21,10 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import { DURABILITY_TIMEOUT_MS, waitForSessionDurability } from '../lib/durability.mjs'
@@ -35,10 +38,11 @@ async function makeTemp() {
   return { root, clean: () => fs.rm(root, { recursive: true, force: true }) }
 }
 
-/** 挂载真实的 SessionStore + 真实 JSONL 后端（`compression: none` → 纯 JSONL，可直接断言文本）。 */
+/** 挂载真实的 SessionStore + 持久化 data 服务 + 真实 JSONL 后端（`compression: none` → 纯 JSONL，可直接断言文本）。 */
 async function mountHost(sessionRoot) {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(JsonlSessionPersistence, { root: sessionRoot, compression: 'none' })
   const deadline = Date.now() + 10_000
   while (ctx.get('sessionPersistence') === undefined && Date.now() < deadline) {
@@ -46,6 +50,32 @@ async function mountHost(sessionRoot) {
   }
   assert.ok(ctx.get('sessionPersistence'), 'host JSONL persistence must mount')
   return ctx
+}
+
+/** R7：真实 data 服务建 live 会话（flush 后 enter/announce），持久化句柄由 data 服务持有。 */
+async function createPersistedLiveSession(ctx, id) {
+  const data = await ctx.sessionData.create(SessionId(id), {})
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  await data.flush()
+  ctx.effect(function* () {
+    const detach = ctx.sessions.enter(session)
+    try { ctx.sessions.announce(session) } catch (error) { detach(); throw error }
+    yield async () => { await data.close().catch(() => undefined); detach() }
+  }, 'test: createPersistedLiveSession')
+  return session
+}
+
+/** R6：只挂 SessionStore 时用 ArraySessionData 同步建 live 会话（无持久化）。 */
+function createLiveSession(ctx, id) {
+  const sessionId = SessionId(id)
+  const header = buildSessionHeader(sessionId)
+  const data = new ArraySessionData(checkSessionLog(sessionId, header, undefined, undefined, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, 'test: createLiveSession')
+  return session
 }
 
 /** 递归拼接目录下所有常规文件的文本（镜像树断言用）。 */
@@ -80,10 +110,7 @@ test('a turn/end push mirrors the session only after the durability barrier', as
   await fs.mkdir(sessionRoot, { recursive: true })
 
   const ctx = await mountHost(sessionRoot)
-  const session = ctx.sessions.create()
-  const persistence = /** @type {any} */ (ctx.get('sessionPersistence'))
-  const handle = await persistence.create(session.header)
-  t.after(() => handle.close().catch(() => undefined))
+  const session = await createPersistedLiveSession(ctx, 'durability-s1')
 
   session.append('turn/start', { turn: 1 })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
@@ -270,7 +297,7 @@ test('the mounted plugin mirrors a turn/end only after the writer flushed it', a
     return realFlush(session)
   }
 
-  const session = ctx.sessions.create()
+  const session = createLiveSession(ctx, 'durability-mounted-s1')
   session.append('turn/start', { turn: 1 })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
 

@@ -13,12 +13,12 @@ packages:
 # The self-referential entry keeps any dependency on this package resolving to
 # the workspace copy instead of a second published one.
 overrides:
-  '@deepseek-ai/cordis': 4.1.0
-  '@deepseek-ai/cosmokit': 1.9.0
-  '@deepseek-ai/schemastery': 3.19.0
+  '@deepseek-ai/cordis': 4.2.0-alpha.3
+  '@deepseek-ai/cosmokit': 1.10.0-alpha.3
+  '@deepseek-ai/schemastery': 3.20.0-alpha.3
   dsh-session-sync: link:.
 minimumReleaseAgeExclude:
-  - '@deepseek-ai/*'
+  - '@deepseek-ai/* || 0.2.3-alpha.4'
 # pnpm 11 enables minimumReleaseAge (1440 minutes) by default. The exclusion
 # list above is only consulted while resolving: pnpm 11.7.0's frozen-install
 # lockfile supply-chain verification pass ignores minimumReleaseAgeExclude

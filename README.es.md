@@ -11,7 +11,9 @@
 
 Un plugin de sincronización puramente host-side para DeepSeek Harness: los archivos de sesión se copian como bytes opacos, la divergencia se resuelve con un merge de tres vías append-only y el remoto es tuyo (git en texto plano por defecto, cifrado age opcional) — sin servicio en la nube, sin almacenamiento de terceros.
 
-Última verificación: DeepSeek Harness `dsh-v0.2.3-alpha.1` (2026-11-22).
+Última verificación: DeepSeek Harness.
+
+Última verificación: DeepSeek Harness `dsh-v0.2.3-alpha.4` (2026-12-05).
 
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 

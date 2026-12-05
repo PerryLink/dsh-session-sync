@@ -21,8 +21,7 @@ declare module '@deepseek-ai/dsh-llm' {
   }
 }
 
-declare module '@deepseek-ai/dsh-session' {
-  interface SessionEventMap {
+interface SessionSyncEventMap {
     /**
      * 一次推送结果（log-only）。auto 模式（turn/end）与 /sync push、
      * sync_push 工具共用；ok=false 携带结构化错误。
@@ -66,7 +65,16 @@ declare module '@deepseek-ai/dsh-session' {
       childSessionId?: string
       diverged?: number
     }
-  }
+}
+
+declare module '@deepseek-ai/dsh-session' {
+  interface SessionEventMap extends SessionSyncEventMap {}
+}
+
+// T（0.2.3）把 SessionEventMap 定义在 `/types` 子路径并在根 index 里 re-export；
+// 根模块的声明合并不会落到 re-export 的接口上，必须同时增强实际定义模块。
+declare module '@deepseek-ai/dsh-session/types' {
+  interface SessionEventMap extends SessionSyncEventMap {}
 }
 
 export interface Config {

@@ -44,7 +44,7 @@ async function makeTemp() {
   return { root, clean: () => fs.rm(root, { recursive: true, force: true }) }
 }
 
-async function setupDevice(root, name, deviceId, remotePath, events) {
+async function setupDevice(root, name, deviceId, remotePath, events, onForks = (forkPaths) => { events.forks.push(...forkPaths) }) {
   const sessionRoot = path.join(root, name, 'sessions')
   const repoDir = path.join(root, name, 'repo')
   await fs.mkdir(sessionRoot, { recursive: true })
@@ -66,7 +66,7 @@ async function setupDevice(root, name, deviceId, remotePath, events) {
     deviceId,
     reportMeta: (patch) => { events.meta.push(patch) },
     reportError: (message) => { events.errors.push(message) },
-    onForks: (forkPaths) => { events.forks.push(...forkPaths) },
+    onForks,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
   })
   return { sessionRoot, repoDir, engine, git }
@@ -361,4 +361,33 @@ test('a pulled session survives every later sync, while real deletions still pro
   assert.equal(pushB2.ok, true)
   assert.equal((await a.engine.pull()).ok, true)
   await assert.rejects(readWorktree(a.repoDir, rel), 'a deleted session is not resurrected by B')
+})
+
+test('pull awaits an asynchronous onForks callback before resolving', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', remotePath], { stdio: 'ignore' })
+
+  const eventsA = { meta: [], errors: [], forks: [] }
+  const eventsB = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, eventsA)
+  let callbackFinished = false
+  const b = await setupDevice(root, 'B', 'bbbbbbbb', remotePath, eventsB, async (forkPaths) => {
+    eventsB.forks.push(...forkPaths)
+    await new Promise(resolve => setTimeout(resolve, 25))
+    callbackFinished = true
+  })
+
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\n')
+  assert.equal((await a.engine.push()).ok, true)
+  assert.equal((await b.engine.pull()).ok, true)
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\nA-more\n')
+  assert.equal((await a.engine.push()).ok, true)
+  await writeSession(b.sessionRoot, 's1/log.jsonl', 'line1\nB-more\n')
+
+  const pull = await b.engine.pull()
+  assert.equal(pull.ok, true, `B pull failed: ${pull.error}`)
+  assert.equal(pull.forks.length, 1)
+  assert.equal(callbackFinished, true, 'pull must await an async onForks callback before resolving')
 })

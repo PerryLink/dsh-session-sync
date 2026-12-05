@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-05
+
+- Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
+
+- **Session API migration for DSH 0.2.3.** Load `Session`/`ArraySessionData` from `@deepseek-ai/dsh-session-store` / `@deepseek-ai/dsh-session-data` (the old `@deepseek-ai/dsh-session` default value export is gone), probe the `ignorable` envelope on detached data, and resolve conflict forks through `readonlyView().fork` + `prepare`/`enter`/`announce`. `onForks` is now awaited by both the git and encrypted backends; fork children keep the previous header shape (inherited cwd + `isSeeded`, no `parentSession`).
+
 ### Fixed
 
 - **A `repoDir` inside an unrelated outer git worktree no longer hijacks the outer repository.** `isRepo()` used `rev-parse --is-inside-work-tree`, which is true for any subdirectory of any worktree, so `ensureRepo()` skipped initialization and wrote the sync identity, `core.autocrlf`, the `origin` remote, and commits into the outer repository (observed: a workspace repo's origin and identity rewritten, a stray whole-tree commit). `isRepo()` now compares `rev-parse --show-toplevel` against `repoDir` by realpath identity: a `repoDir` that is merely a subdirectory of an outer repo takes the init path and gets its own dedicated repository, leaving the outer repo's config, origin, and history untouched. Correctly-placed repoDirs behave exactly as before. Regression tests cover the outer-worktree bootstrap, the root-only `isRepo` semantics, and idempotency. An outer repository that was already hijacked before this fix is not repaired by it: the change affects only the initialization decision, so an outer repo whose `origin`, commit identity, `core.autocrlf`, or history was already written to still needs that cleanup by hand.

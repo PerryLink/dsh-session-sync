@@ -13,7 +13,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import SessionStore from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import * as plugin from '../index.mjs'
@@ -74,16 +77,30 @@ function makeAgent(session) {
   }
 }
 
+/** R6：只挂 SessionStore 时用 ArraySessionData 同步建 live 会话（无持久化）。 */
+function createLiveSession(ctx, id) {
+  const sessionId = SessionId(id)
+  const header = buildSessionHeader(sessionId)
+  const data = new ArraySessionData(checkSessionLog(sessionId, header, undefined, undefined, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, 'test: createLiveSession')
+  return session
+}
+
 /** 组装真实 Cordis 上下文（真实 sessions/commands/tools 注册表 + mock 存储/子进程）。 */
 async function mountHarness(config = {}) {
   const root = mkdtempSync(join(tmpdir(), 'dsh-session-sync-lifecycle-'))
   const ctx = new Context()
   await ctx.plugin(SessionStore)
-  const session = ctx.sessions.create()
+  const session = createLiveSession(ctx, 'lifecycle-s1')
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined })
   ctx.provide('storageDomain', makeStorageDomain())
   ctx.provide('subprocess', makeSubprocess())
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(CommandRuntime)
   const agent = /** @type {any} */ (makeAgent(session))
   const merged = {

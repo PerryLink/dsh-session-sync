@@ -15,14 +15,17 @@
 //   ③ 升级前写法 `{ kind: 'plugin', plugin: … }`        → **拒收**（灵敏度：谓词
 //      改回旧值这条必然变红）
 //
-// 注意 `Session.fromRestore` **不足以**当这条闸：实测它对三种形态一律放行
+// 注意旧宿主的 `Session.fromRestore`（T 0.2.3 已移除；本测试改走 R3 的
+// checkSessionLog + Session.fromData）**不足以**当这条闸：实测它对三种形态一律放行
 // （核心 Session 不校验 source kind），只有 released codec 的
 // `assertV4RowAdmission` / `restoreReleasedV4Artifact` 才是真正拒收的那一层。
 // @module dsh-session-sync/test/source-readback
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Session, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import {
   assertV4RowAdmission,
   releasedV4SessionFormatCodec,
@@ -40,7 +43,7 @@ const NOTICE_SUMMARY = 'session-sync conflict fork'
 const SESSION_ID = 'readback-s1'
 
 /**
- * 核心 `SessionHeader`（`Session.fromRestore` 用）：`id` 品牌化、`version` 是字面量 4。
+ * 核心 `SessionHeader`（`checkSessionLog` / `Session.fromData` 用）：`id` 品牌化、`version` 是字面量 4。
  * @type {import('@deepseek-ai/dsh-session').SessionHeader}
  */
 const SESSION_HEADER = { version: 4, id: SessionId(SESSION_ID), createdAt: 1, delegationDepth: 0, isSeeded: false }
@@ -135,14 +138,10 @@ test('the host encodes the notice back to a physical row', () => {
   assert.doesNotThrow(() => releasedV4SessionFormatCodec.encodeEvent(row))
 })
 
-test('Session.fromRestore reads the notice back and derives it for the model', () => {
-  const session = Session.fromRestore(
-    SessionId(SESSION_ID),
-    [row],
-    { ...SESSION_HEADER },
-    SessionLogOffset(0),
-    'shared-frozen',
-  )
+test('Session.fromData reads the notice back and derives it for the model', () => {
+  const id = SessionId(SESSION_ID)
+  const data = new ArraySessionData(checkSessionLog(id, { ...SESSION_HEADER }, [row], SessionLogOffset(0), 'snapshot'))
+  const session = Session.fromData(data, { mode: 'restore' })
   const messages = session.deriveMessages()
   assert.equal(messages.length, 1)
   assert.equal(messages[0].role, 'user')

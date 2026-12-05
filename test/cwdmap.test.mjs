@@ -18,6 +18,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { constants, zstdCompressSync } from 'node:zlib'
 import { Context } from '@deepseek-ai/cordis'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import {
   matchCwdMap,
@@ -171,7 +172,7 @@ test('a foreign-platform header becomes visible after restore (real host backend
   // 真实宿主：stat 会走 assertStoredIdentity（路径必须等于 projectKey(cwd) 公式）。
   const host = await hostBackend(sessionRoot)
   t.after(host.stop)
-  const stat = await host.persistence.stat(SESSION_ID)
+  const stat = await host.persistence.stat(SessionId(SESSION_ID))
   assert.equal(stat?.header.cwd, mappedCwd)
   const listed = await host.persistence.list()
   assert.equal(listed.length, 1)
@@ -210,7 +211,7 @@ test('a session with no matching mapping lands read-only in the --unmapped-- pla
 
   const host = await hostBackend(sessionRoot)
   t.after(host.stop)
-  const stat = await host.persistence.stat(SESSION_ID)
+  const stat = await host.persistence.stat(SessionId(SESSION_ID))
   assert.equal(stat?.header.cwd, placeholderCwd)
 
   // 只读视图永不作为推送源，也永不删除镜像里的原始会话。

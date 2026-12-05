@@ -18,9 +18,10 @@
 // （缺失 = 失败关闭）。lib/ 零 DSH 依赖，服务只在边界接线。
 
 import { randomUUID } from 'node:crypto'
-import { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import SessionStore, { KNOWN_SESSION_EVENT_TYPES } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, KNOWN_SESSION_EVENT_TYPES, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import {
@@ -79,7 +80,7 @@ export const inject = ['sessions', 'commands', 'storageDomain', 'subprocess']
 
 /**
  * 宿主 append 是否盖章 ignorable 信封（运行时能力探测）。
- * 在全新 detached Context 上构造 SessionStore（绝不接入宿主持久化，探测
+ * 在 detached ArraySessionData 上构造 Session（绝不接入宿主持久化，探测
  * 会话不落盘）：追加一条带 { ignorable: true } 的探测事件并回读信封标记。
  * rc.6 的 append 静默丢弃未知选项键；rc.8/rc.2 的 append 对非 surface 类型不接受
  * 信封选项（ignorable 只是读取路径的标记）→ 探测事件均无 ignorable →
@@ -89,8 +90,9 @@ export const inject = ['sessions', 'commands', 'storageDomain', 'subprocess']
  */
 export function probeIgnorableAppend() {
   try {
-    const store = new SessionStore(new Context())
-    const session = store.create()
+    const id = SessionId('probe-ignorable-append')
+    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'))
+    const session = Session.fromData(data, { mode: 'create' })
     const event = session.append(SESSION_EVENTS.PUSH, {
       sessionId: 'probe',
       ok: true,
@@ -615,6 +617,55 @@ export function injectForkNotice(child, forkPaths, parentId) {
 }
 
 /**
+ * 把 live 源会话在其最后一条事件处 fork 成 store-owned 子会话。
+ *
+ * T（0.2.3）移除了同步的 `ctx.sessions.fork`：改为 `readonlyView().fork`（异步、
+ * 显式 childId、at 必须存在）→ `ctx.sessions.prepare` → `flush` → effect 内
+ * enter/announce。空源没有可 fork 的事件，按 R1 新建一个 seeded 空子会话
+ * （空 seed + `isSeeded: true`，构造时补 inherited marker），与旧 fork 的空源
+ * 语义一致。meta 只继承 cwd（旧 `fork` 也只带 cwd + isSeeded）。
+ * @param {import('@deepseek-ai/cordis').Context} ctx - 插件上下文（持有 sessions/sessionData）。
+ * @param {import('@deepseek-ai/dsh-session').Session} source - 已在 store 中的 live 源会话。
+ * @param {import('@deepseek-ai/dsh-session').SessionId} [childId] - 子会话 id；缺省 `session-<uuid>`。
+ * @returns {Promise<import('@deepseek-ai/dsh-session').Session>} 已 announce 的子会话。
+ */
+export async function forkLiveSession(ctx, source, childId = SessionId(`session-${randomUUID()}`)) {
+  const sessionData = ctx.get('sessionData')
+  if (sessionData === undefined) {
+    throw new Error('sessionData service is unavailable; a session-level fork needs @deepseek-ai/dsh-session-data-persisted')
+  }
+  const events = source.snapshotEvents()
+  const at = events.at(-1)?.seq
+  const data = at === undefined
+    ? await sessionData.create(childId, {
+        isSeeded: true,
+        ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
+      }, { seed: [], inheritedEventCount: SessionLogOffset(0) })
+    : await source.readonlyView().fork(childId, { at })
+  const child = ctx.sessions.prepare(data, { mode: 'create' })
+  await data.flush()
+  try {
+    ctx.effect(function* () {
+      const detach = ctx.sessions.enter(child)
+      try {
+        ctx.sessions.announce(child)
+      } catch (error) {
+        detach()
+        throw error
+      }
+      yield async () => {
+        await data.close().catch(() => {})
+        detach()
+      }
+    }, `${PLUGIN_NAME}.fork-child`)
+  } catch (error) {
+    await data.close().catch(() => {})
+    throw error
+  }
+  return child
+}
+
+/**
  * 插件挂载。enabled:false 时不注册任何东西；非法配置在加载期响亮抛错。
  * @param {import('@deepseek-ai/cordis').Context} ctx - Cordis 上下文。
  * @param {Partial<Config>} [config] - 插件配置。
@@ -745,7 +796,7 @@ export function apply(ctx, config = {}) {
   }).catch(error => warn(`sync metadata open failed: ${messageOf(error)}`))
 
   /** fork 文件产生回调：尝试把冲突会话在会话层面 fork（安全时）。 */
-  function handleForks(forkPaths) {
+  async function handleForks(forkPaths) {
     const bySession = new Map()
     let unmapped = 0
     for (const forkPath of forkPaths) {
@@ -777,7 +828,7 @@ export function apply(ctx, config = {}) {
         continue
       }
       try {
-        const child = ctx.sessions.fork(session)
+        const child = await forkLiveSession(ctx, session)
         injectForkNotice(child, paths, session.id)
         maybeAppendSessionEvent(session, SESSION_EVENTS.CONFLICT, {
           sessionId: session.id,

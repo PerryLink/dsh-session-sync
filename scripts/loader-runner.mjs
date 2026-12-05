@@ -102,7 +102,7 @@ try {
     throw new Error('Loader composition: /sync command is missing from the commands registry')
   }
 
-  const toolNames = ctx.tools.schemas().map((schema) => schema.name)
+  const toolNames = ctx.tools.getAll().map((tool) => tool.name)
   const toolsPresent = ['sync_status', 'sync_pull', 'sync_push'].every((name) => toolNames.includes(name))
   if (expected === 'tool' && !toolsPresent) {
     throw new Error('Loader composition: sync_* tools are missing (expected registered)')
