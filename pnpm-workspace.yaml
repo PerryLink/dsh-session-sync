@@ -18,7 +18,7 @@ overrides:
   '@deepseek-ai/schemastery': 3.20.0-alpha.3
   dsh-session-sync: link:.
 minimumReleaseAgeExclude:
-  - '@deepseek-ai/* || 0.2.3-alpha.4'
+  - '@deepseek-ai/*'
 # pnpm 11 enables minimumReleaseAge (1440 minutes) by default. The exclusion
 # list above is only consulted while resolving: pnpm 11.7.0's frozen-install
 # lockfile supply-chain verification pass ignores minimumReleaseAgeExclude
