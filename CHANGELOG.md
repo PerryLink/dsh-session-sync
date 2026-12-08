@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **After a pull, the host's derived caches are topped up so synced sessions no longer stay "untitled / ungrouped".** The mirror carries opaque session bytes only; the title projection (`storages/session_projcache/sessions/*.json`) and the workspace grouping (`storages/workspace.json` → `tables.workspaces[].sessionIds`) live outside the session store and are never synced. Neither is rebuilt when a new session file appears, and `WorkspaceRegistry.bootstrap()` (the only code that derives a workspace from `header.cwd`) runs once behind `if (!this.state.initialized)`, so a pulled session with a previously unseen cwd was permanently ungrouped. With the new `repairAfterPull` option (default `true`), a successful merge now: writes a *predecessor* title-cache record (deliberately without `formatVersion`, so the title is served as a listing hint but can never seed a fold), and calls the host's public `workspaceRegistry.create()` + `workspace.attachSession()` to register the cwd's directory and attach its sessions. The repair is additive only — no existing workspace path, title, or ownership is modified — skips cwd-less legacy sessions, never attaches a session twice, and logs every failure as a warning instead of failing the pull. Disabled with `repairAfterPull: false`.
+
 ## [0.3.8] - 2026-12-05
 
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.

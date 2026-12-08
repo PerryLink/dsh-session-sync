@@ -32,6 +32,7 @@
 | `lib/status.mjs` | Read-only status collection (no fetch, no writes) |
 | `lib/render.mjs` | Result text rendering (pure, JSON-safe inputs) |
 | `lib/gate.mjs` | Confirmation gate + session-event adaptive gate |
+| `lib/repair.mjs` | Post-pull top-up of the host's derived caches: session titles (`session_projcache`) and workspace grouping (`workspace.json`). Additive only; never fails a pull |
 | `lib/domain.mjs` | The `session-sync` storage-domain spec (state table, singleton key) |
 
 ## Data flow
@@ -58,6 +59,37 @@ The three-way merge compares `base` (merge base), `ours` (local), and `theirs` (
 | `diverged` | neither is a superset | keep ours + fork file for theirs |
 
 Fork files are named `<basename>.remote-fork-<UTC 14-digit yyyyMMddHHmmss>-<device8>` (`forkFileName` rejects any non-14-digit stamp, so both backends must strip the ISO separators `-`, `:`, and `T`); mirror and cleanup **never delete or overwrite** files matching that pattern, so both lineages always survive. When a conflicting session is live and has no open turn, the plugin also forks the session at the harness level and injects a persistent `user/message` notice into the child. The session-level mapping follows the host's real session-store layout `$DSH_HOME/sessions/<projectKey>/<sessionId>/<file>` — `projectKey` is derived from the session `cwd` (`_no-cwd` when absent) and `sessionId` is the host's `encodeSegment` form, which `lib/paths.mjs` decodes back (`~XXXX` escapes). Fork paths that do not fit that shape (or the legacy flat `<mirrorDir>/<sessionId>/<file>` form) are reported with a warning and never silently dropped; the fork files themselves are always preserved.
+
+## Post-pull repair of derived caches
+
+The mirror carries **opaque session bytes only**. Two host-side caches that decide how a
+session is *displayed* live outside `sessionRoot` and are never synced:
+
+| Cache | Location | Effect when stale |
+|---|---|---|
+| Title projection | `storages/session_projcache/sessions/<session>.json` | list shows **untitled** until the session is opened and its log replayed |
+| Workspace grouping | `storages/workspace.json` → `tables.workspaces[].sessionIds` | session shows **ungrouped** permanently |
+
+Neither is rebuilt when a new session file appears. Grouping is the sharper case:
+`WorkspaceRegistry.bootstrap()` — the only code that derives a workspace from a session's
+`header.cwd` — runs **once**, guarded by `if (!this.state.initialized)`. A pulled session
+whose cwd was never seen on this device therefore never gets a workspace record.
+
+With `repairAfterPull: true` (default), `lib/repair.mjs` runs after every successful merge:
+
+1. **Titles** — reads each session log's `session/title` events and writes a *predecessor*
+   projection-cache record. The record deliberately omits `formatVersion`, which makes the
+   host serve its title through `cachedPredecessorTitle()` while `cachedSnapshot()` and the
+   hydration path reject it: the title is visible, but the record can never seed state
+   folding. Rows are appended to an existing record when its title is empty.
+2. **Grouping** — goes through the host's public API only: `workspaceRegistry.create(path)`
+   plus `Workspace.attachSession(id)`, both of which re-validate the canonical cwd and refuse
+   a session whose header has no cwd. No registry exposed → reported as unsupported, no
+   direct writes.
+
+Both steps are **additive**: no existing workspace path, title, or session ownership is
+modified, no canonical path is registered twice, and a session is never attached to two
+workspaces. Every failure is logged as a warning; a repair error never fails a pull.
 
 ## Confirmation gate
 
