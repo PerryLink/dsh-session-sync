@@ -206,6 +206,10 @@ export interface PushValue {
   head?: string
   mirrored?: number
   deleted?: number
+  /** 远端已删除、因此本次没有镜像回去的本地文件数（#39 push 侧；不会复活远端删除）。 */
+  resurrectSkipped?: number
+  /** 上述文件在镜像中的路径样本（≤20）。 */
+  resurrectSkippedPaths?: string[]
   remote?: string
   skippedSymlinks?: number
   skippedSymlinkPaths?: string[]

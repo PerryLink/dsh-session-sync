@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Current version `0.3.8`.
+Current version `0.3.9`.
 
 **Mirror your session store into a git repository you control — sync across devices, keep both sides on conflict, never lose a turn.**
 

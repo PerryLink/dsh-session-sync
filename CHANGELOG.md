@@ -1,9 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.9] - 2026-12-09
 
 ### Fixed
 
+- **A push no longer resurrects a session another device deleted (#39).** A remote deletion has no tombstone in the mirror — it only shows up as a missing entry, which is indistinguishable from "the remote never had this path". Push mirrored the local session store unconditionally, so a local copy kept on purpose (a live session whose deletion `pruneRestoredSessions()` deferred, or the owner device's host-created log after a pull applied a deletion made elsewhere) was written back into the mirror and pushed, silently undoing the deletion. Push now asks the mirror's own history (`GitBackend.deletedFromHead()`) whether a local-only path was ever in `HEAD` and has since been deleted; such paths are not re-added — even if the local copy changed after the deletion, since re-adding it would still resurrect the entry — and the result carries `resurrectSkipped` / `resurrectSkippedPaths` plus a warning. Genuinely new local sessions still push normally. When the history cannot be read, every local-only path is treated as a possible resurrection (fail closed): it is reported and not pushed, never guessed. Regression tests: `test/resurrect-guard.test.mjs`.
 - **A live session's log is never pruned or rewritten underneath the host (#35, #39).** `pruneRestoredSessions()` deleted a restored local copy whenever the mirror entry disappeared and the bytes still matched the restore-time hash — which is exactly the state of a *live but idle* session. The host kept appending, and because the persistence layer writes the header only once, the result was a header-less fragment starting at the in-memory seq. `restoreSessionRoot()` had the mirror-image bug: writing merged bytes under a live session left the host's in-memory seq cursor stale, so its next append reused seqs already on disk and the log became unloadable. Both paths now take the optional `isSessionLive(sessionId)` probe (wired in `index.mjs` to `ctx.sessions.get(id) !== undefined`), leave a held session's bytes and restore/projection state untouched, and surface `liveSkipped` / `keptLive` in the pull result and warnings. A missing probe keeps the previous behavior; a throwing probe is treated as live (delete/overwrite nothing). Regression tests: `test/live-guard.test.mjs`.
 
 ## [0.3.8] - 2026-12-05
