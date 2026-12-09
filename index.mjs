@@ -47,6 +47,7 @@ import {
   assertNestingSafe,
   resolveRepoDir,
   resolveSessionRoot,
+  resolveStoragesRoot,
   sessionIdOfForkPath,
 } from './lib/paths.mjs'
 import { GitBackend } from './lib/git.mjs'
@@ -133,6 +134,7 @@ export function probeIgnorableAppend() {
  * @property {string} [commitEmail] 插件提交者邮箱。
  * @property {boolean} [registerCommand] 注册 /sync 命令。
  * @property {boolean} [registerTools] tools 服务存在时注册 sync_* 工具。
+ * @property {boolean} [repairAfterPull] pull 后补齐宿主派生缓存（标题投影 + workspace 分组），默认 true。
  */
 // Service Definition — Config: the plugin's public configuration contract
 // (Schemastery schema), validated loudly at load by resolveConfig.
@@ -164,6 +166,7 @@ export const Config = Schema.object({
   commitEmail: Schema.string().default(DEFAULTS.COMMIT_EMAIL),
   registerCommand: Schema.boolean().default(DEFAULTS.REGISTER_COMMAND),
   registerTools: Schema.boolean().default(DEFAULTS.REGISTER_TOOLS),
+  repairAfterPull: Schema.boolean().default(DEFAULTS.REPAIR_AFTER_PULL),
 })
 
 /**
@@ -197,6 +200,7 @@ export function resolveConfig(config = {}) {
     commitEmail: config.commitEmail ?? DEFAULTS.COMMIT_EMAIL,
     registerCommand: config.registerCommand ?? DEFAULTS.REGISTER_COMMAND,
     registerTools: config.registerTools ?? DEFAULTS.REGISTER_TOOLS,
+    repairAfterPull: config.repairAfterPull ?? DEFAULTS.REPAIR_AFTER_PULL,
   }
   if (resolved.enabled === false) return resolved
   if (!Object.values(BACKENDS).includes(/** @type {any} */ (resolved.backend))) {
@@ -683,6 +687,9 @@ export function apply(ctx, config = {}) {
   const sessionRoot = resolveSessionRoot(resolved.sessionRoot)
   const repoDir = resolveRepoDir(resolved.repoDir)
   assertNestingSafe(sessionRoot, repoDir)
+  // 宿主 storages 根：派生缓存（投影缓存 / workspace 分组）的所在，pull 后补齐用。
+  // 与 sessionRoot 同源（都挂在 $DSH_HOME 下），但宿主允许两者各自覆盖，因此单独解析。
+  const storagesRoot = resolveStoragesRoot(sessionRoot)
 
   // --- 同步元数据：ctx.storageDomain 领域 'session-sync'（异步打开，操作路径 await）。
   // V2 形态（A02）：effect 在 apply 帧内**同步注册**并持有打开句柄——异步 open 期间
@@ -780,6 +787,11 @@ export function apply(ctx, config = {}) {
     reportError,
     logger,
     onForks: (forkPaths) => handleForks(forkPaths),
+    // pull 后补齐派生缓存所需：storages 根（投影缓存/分组所在）+ Context
+    // （可选查找 workspaceRegistry）。补齐是纯增益，失败绝不影响 pull。
+    storagesRoot,
+    ctx,
+    repairAfterPull: resolved.repairAfterPull,
   }
   const engine = resolved.backend === BACKENDS.ENCRYPTED
     ? new EncryptedBackend({
@@ -1048,6 +1060,7 @@ export {
   openTurnFromProjection,
   resolveSessionRoot,
   resolveRepoDir,
+  resolveStoragesRoot,
   assertNestingSafe,
   sessionSyncDomainSpec,
   registryUnavailable,
