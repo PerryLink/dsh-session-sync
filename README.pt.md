@@ -165,10 +165,11 @@ Chaves mais usadas:
 | `pullIntervalMinutes` | `0` | Pull periódico a cada N minutos (`0` = desligado, máximo `10080`) |
 | `cwdMap` | `[]` | Projeção de cwd na restauração `[{from, to}]` (o prefixo mais longo vence; cwds multiplataforma sem entrada ficam somente leitura em `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Segue links simbólicos cujo realpath permanece dentro de `sessionRoot` (diagnóstico Android/proot) |
+| `forkRetentionDays` | `0` | Janela de retenção de forks em dias: `0` (padrão) mantém todos; `N` remove a cada push os forks já confirmados com mais de `N` dias (`30` é a política mensal). Forks não confirmados nunca são tocados; os bytes permanecem no histórico do espelho |
 | `confirmVia` | `auto` | Canal de confirmação: `auto` (userQuestions primeiro, depois approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Tabela de configuração completa (24 chaves)</summary>
+<summary>Tabela de configuração completa (25 chaves)</summary>
 
 | Chave | Padrão | Significado |
 |---|---|---|
@@ -188,6 +189,7 @@ Chaves mais usadas:
 | `pullIntervalMinutes` | `0` | Pull periódico a cada N minutos (`0` = desligado, máximo `10080`) |
 | `cwdMap` | `[]` | Projeção de cwd na restauração `[{from, to}]` (o prefixo mais longo vence; cwds multiplataforma sem entrada ficam somente leitura em `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Segue links simbólicos cujo realpath permanece dentro de `sessionRoot` (diagnóstico Android/proot) |
+| `forkRetentionDays` | `0` | Janela de retenção de forks em dias: `0` (padrão) mantém todos; `N` remove a cada push os forks já confirmados com mais de `N` dias (`30` é a política mensal). Forks não confirmados nunca são tocados; os bytes permanecem no histórico do espelho |
 | `confirmVia` | `auto` | Canal de confirmação: `auto` (userQuestions primeiro, depois approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Período de carência para matar o git (ms) |
 | `commandTimeoutMs` | `120000` | Timeout por comando (ms) |

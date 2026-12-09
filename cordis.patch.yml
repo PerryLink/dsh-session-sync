@@ -57,6 +57,15 @@
         # (Android/proot link2symlink hosts). Default false keeps "never follow
         # symlinks"; skipped links are counted and listed in sync_status.
         followSessionSymlinks: false
+        # Fork-file retention (days; 0 = off, the default). A conflict keeps both
+        # sides and stores the remote side as a *.remote-fork-<stamp>-<device>
+        # file; nothing deletes those implicitly. Set this to an age in days and
+        # each push first removes committed forks older than the window (a
+        # 30-day window is the monthly policy). Only forks already in the repo
+        # are touched — an uncommitted fork is left for manual review — and the
+        # bytes stay recoverable from the mirror's history. The sync_prune tool
+        # and /sync prune run the same sweep on demand, dry-run by default.
+        forkRetentionDays: 0
         # Subprocess tuning: grace period for git kills, per-command timeout,
         # and the per-stream collected-output cap.
         graceMs: 10000

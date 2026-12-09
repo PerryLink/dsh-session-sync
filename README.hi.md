@@ -165,10 +165,11 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | हर N मिनट में आवधिक pull (`0` = बंद, अधिकतम `10080`) |
 | `cwdMap` | `[]` | पुनर्स्थापन के समय cwd प्रोजेक्शन `[{from, to}]` (सबसे लंबा प्रीफ़िक्स जीतता है; बिना मेल वाले क्रॉस-प्लेटफ़ॉर्म cwd `<sessionRoot>/--unmapped--` के नीचे केवल-पढ़ने योग्य रहते हैं) |
 | `followSessionSymlinks` | `false` | उन सिम्बोलिक लिंक का पालन करें जिनका realpath `sessionRoot` के भीतर ही रहता है (Android/proot निदान) |
+| `forkRetentionDays` | `0` | fork रिटेंशन विंडो (दिनों में): `0` (डिफ़ॉल्ट) सभी fork रखता है; `N` का अर्थ है प्रत्येक push से पहले `N` दिन से पुराने कमिट किए गए fork साफ़ करना (`30` = मासिक नीति)। बिना कमिट किए fork कभी नहीं छुए जाते; बाइट्स मिरर इतिहास में रहते हैं |
 | `confirmVia` | `auto` | पुष्टि चैनल: `auto` (पहले userQuestions, फिर approval), `userQuestions`, `approval` |
 
 <details>
-<summary>पूरी कॉन्फ़िगरेशन तालिका (24 कुंजियाँ)</summary>
+<summary>पूरी कॉन्फ़िगरेशन तालिका (25 कुंजियाँ)</summary>
 
 | कुंजी | डिफ़ॉल्ट | अर्थ |
 |---|---|---|
@@ -188,6 +189,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `pullIntervalMinutes` | `0` | हर N मिनट में आवधिक pull (`0` = बंद, अधिकतम `10080`) |
 | `cwdMap` | `[]` | पुनर्स्थापन के समय cwd प्रोजेक्शन `[{from, to}]` (सबसे लंबा प्रीफ़िक्स जीतता है; बिना मेल वाले क्रॉस-प्लेटफ़ॉर्म cwd `<sessionRoot>/--unmapped--` के नीचे केवल-पढ़ने योग्य रहते हैं) |
 | `followSessionSymlinks` | `false` | उन सिम्बोलिक लिंक का पालन करें जिनका realpath `sessionRoot` के भीतर ही रहता है (Android/proot निदान) |
+| `forkRetentionDays` | `0` | fork रिटेंशन विंडो (दिनों में): `0` (डिफ़ॉल्ट) सभी fork रखता है; `N` का अर्थ है प्रत्येक push से पहले `N` दिन से पुराने कमिट किए गए fork साफ़ करना (`30` = मासिक नीति)। बिना कमिट किए fork कभी नहीं छुए जाते; बाइट्स मिरर इतिहास में रहते हैं |
 | `confirmVia` | `auto` | पुष्टि चैनल: `auto` (पहले userQuestions, फिर approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | git को समाप्त करने की छूट अवधि (ms) |
 | `commandTimeoutMs` | `120000` | प्रति-कमांड timeout (ms) |

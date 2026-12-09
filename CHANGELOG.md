@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Fork-file retention and an explicit prune (`forkRetentionDays`, `sync_prune`, `/sync prune`).** A conflict keeps both sides and stores the remote side as a `*.remote-fork-<stamp>-<device>` file; nothing deleted those implicitly, so they accumulated at roughly one full session log per conflict. Two additive controls now manage that lifecycle without weakening keep-both: an **opt-in retention window** (`forkRetentionDays`, days, default `0` = off; `30` is the monthly policy) that prunes committed forks older than the window on each push (a pull never sweeps), and an **explicit prune** (`sync_prune` tool, `/sync prune [--older-than <days>] [--apply]`) that runs the same sweep on demand, dry-run by default. Both paths share one planner (`lib/fork-retention.mjs`): only files whose names match `FORK_NAME_RE` under the mirror, **only those already in the git index**, and the age comes from the timestamp in the filename, so no new metadata or index is written. A fork that was never committed — the residue of an interrupted write — is reported and left in place for manual review, and a merge in progress refuses the sweep. Deletion is not loss: the bytes stay in the mirror history, and the result names the recovery commit. `sync_status` now always prints the retention state and the fork count, and push reports `forkPruned`. Scope: in encrypted mode the mirror's `sessions/` tree is gitignored, so a fork there is never committed and the prune can only report it, never delete it; the configured window is forwarded to the degraded plaintext engine, where deletion works as usual. Tests cover filename parsing, collection, the plan's three buckets (candidate, uncommitted, too new), a zero-day "everything committed" window, removal of exactly the planned set, a real-git explicit-prune test (the committed fork goes, the uncommitted one stays, the deletion is committed), and a real-git push-time sweep test (with `forkRetentionDays` set, the old committed fork is pruned and committed on push, the young and uncommitted forks stay, the result reports `forkPruned`, and a pull with the same window never deletes).
+
 ## [0.3.9] - 2026-12-09
 
 ### Fixed

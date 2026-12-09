@@ -164,10 +164,11 @@ Most-used keys:
 | `pullIntervalMinutes` | `0` | Periodic pull every N minutes (`0` = off, max `10080`) |
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
+| `forkRetentionDays` | `0` | Fork retention window in days: `0` (default) keeps every fork; `N` prunes committed forks older than `N` days on each push (`30` is the monthly policy). Uncommitted forks are never touched; the bytes stay in the mirror history |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Full configuration table (24 keys)</summary>
+<summary>Full configuration table (25 keys)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -187,6 +188,7 @@ Most-used keys:
 | `pullIntervalMinutes` | `0` | Periodic pull every N minutes (`0` = off, max `10080`) |
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
+| `forkRetentionDays` | `0` | Fork retention window in days: `0` (default) keeps every fork; `N` prunes committed forks older than `N` days on each push (`30` is the monthly policy). Uncommitted forks are never touched; the bytes stay in the mirror history |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Grace period for git kills (ms) |
 | `commandTimeoutMs` | `120000` | Per-command timeout (ms) |

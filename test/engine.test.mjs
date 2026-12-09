@@ -44,7 +44,10 @@ async function makeTemp() {
   return { root, clean: () => fs.rm(root, { recursive: true, force: true }) }
 }
 
-async function setupDevice(root, name, deviceId, remotePath, events, onForks = (forkPaths) => { events.forks.push(...forkPaths) }) {
+async function setupDevice(root, name, deviceId, remotePath, events, extraOrOnForks = {}) {
+  // 第六参兼容两种形态：函数 = onForks 回调（上游形态）；对象 = 额外 deps（forkRetentionDays 等）。
+  const extra = typeof extraOrOnForks === 'function' ? { onForks: extraOrOnForks } : extraOrOnForks
+  const onForks = extra.onForks ?? ((forkPaths) => { events.forks.push(...forkPaths) })
   const sessionRoot = path.join(root, name, 'sessions')
   const repoDir = path.join(root, name, 'repo')
   await fs.mkdir(sessionRoot, { recursive: true })
@@ -68,6 +71,7 @@ async function setupDevice(root, name, deviceId, remotePath, events, onForks = (
     reportError: (message) => { events.errors.push(message) },
     onForks,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
+    ...extra,
   })
   return { sessionRoot, repoDir, engine, git }
 }
@@ -390,4 +394,110 @@ test('pull awaits an asynchronous onForks callback before resolving', { skip: !G
   assert.equal(pull.ok, true, `B pull failed: ${pull.error}`)
   assert.equal(pull.forks.length, 1)
   assert.equal(callbackFinished, true, 'pull must await an async onForks callback before resolving')
+})
+
+test('fork retention: pruneForks removes committed old forks and leaves uncommitted ones', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', '--initial-branch=main', remotePath], { stdio: 'ignore' })
+
+  const events = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, events)
+
+  // 基线：一次成功推送让 HEAD 存在。
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'base\n')
+  const first = await a.engine.push()
+  assert.equal(first.ok, true, `seed push failed: ${first.error}`)
+
+  // 一个已提交的旧 fork（模拟一次已推送的冲突留存）。
+  const committedRel = 'sessions/s1/log.jsonl.remote-fork-20260101000000-aaaaaaaa'
+  const committedPath = path.join(a.repoDir, ...committedRel.split('/'))
+  await fs.mkdir(path.dirname(committedPath), { recursive: true })
+  await fs.writeFile(committedPath, 'remote-side\n')
+  const seeded = await a.git.commitAll('test: seed a committed fork')
+  assert.ok(seeded !== null, 'seed commit produced no commit')
+
+  // 一个从未提交的 fork（模拟中断/崩溃留在工作树里的产物）。
+  const uncommittedRel = 'sessions/s1/log.jsonl.remote-fork-20260101000000-bbbbbbbb'
+  const uncommittedPath = path.join(a.repoDir, ...uncommittedRel.split('/'))
+  await fs.writeFile(uncommittedPath, 'never committed\n')
+
+  // 预演：只列候选，绝不删除；未提交的单独归类。
+  const dry = await a.engine.pruneForks({ olderThanDays: 0, apply: false })
+  assert.equal(dry.ok, true, `dry run failed: ${dry.error}`)
+  assert.equal(dry.deleted, 0)
+  assert.deepEqual(dry.candidates, [committedRel])
+  assert.deepEqual(dry.uncommitted, [uncommittedRel])
+  await fs.access(committedPath)
+
+  // 执行：只删已提交的那个，并提交删除。
+  const applied = await a.engine.pruneForks({ olderThanDays: 0, apply: true })
+  assert.equal(applied.ok, true, `apply failed: ${applied.error}`)
+  assert.equal(applied.deleted, 1)
+  assert.ok(typeof applied.committed === 'string' && applied.committed.length > 0)
+  await assert.rejects(fs.access(committedPath))
+  await fs.access(uncommittedPath)
+
+  // 未提交的 fork 仍在盘上，并继续出现在状态清单里（它是可人工检查的残留）。
+  const status = await a.engine.status()
+  assert.equal(status.ok, true)
+  assert.deepEqual(status.forks, [uncommittedRel])
+})
+
+test('fork retention: the push-time sweep prunes old committed forks, and a pull never sweeps', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', '--initial-branch=main', remotePath], { stdio: 'ignore' })
+
+  const stamp = (d) => d.toISOString().replace(/[-:T]/g, '').slice(0, 14)
+  const old = stamp(new Date(Date.now() - 60 * 86400000))
+  const young = stamp(new Date(Date.now() - 86400000))
+
+  const events = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, events, { forkRetentionDays: 30 })
+
+  // 基线推送。
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'base\n')
+  const first = await a.engine.push()
+  assert.equal(first.ok, true, `seed push failed: ${first.error}`)
+
+  // 两个已提交 fork：一个超窗（60 天），一个在窗内（1 天）；另有一个超窗但从未提交。
+  const oldRel = `sessions/s1/log.jsonl.remote-fork-${old}-aaaaaaaa`
+  const youngRel = `sessions/s1/log.jsonl.remote-fork-${young}-aaaaaaaa`
+  const uncommittedRel = `sessions/s1/log.jsonl.remote-fork-${old}-bbbbbbbb`
+  for (const rel of [oldRel, youngRel]) {
+    const fp = path.join(a.repoDir, ...rel.split('/'))
+    await fs.mkdir(path.dirname(fp), { recursive: true })
+    await fs.writeFile(fp, 'remote-side\n')
+  }
+  const seeded = await a.git.commitAll('test: seed committed forks')
+  assert.ok(seeded !== null, 'seed commit produced no commit')
+  const uncommittedPath = path.join(a.repoDir, ...uncommittedRel.split('/'))
+  await fs.writeFile(uncommittedPath, 'never committed\n')
+
+  // 推送触发清扫：超窗的已提交 fork 被删并提交；窗内与未提交的留下；结果带 forkPruned 与警告。
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'base\nnext\n')
+  const pushed = await a.engine.push()
+  assert.equal(pushed.ok, true, `push failed: ${pushed.error}`)
+  assert.equal(pushed.forkPruned, 1)
+  assert.ok((pushed.warnings ?? []).some(w => w.includes('pruned')), 'the push must report the prune')
+  await assert.rejects(fs.access(path.join(a.repoDir, ...oldRel.split('/'))))
+  await fs.access(path.join(a.repoDir, ...youngRel.split('/')))
+  await fs.access(uncommittedPath)
+
+  // 拉取绝不清扫：B 配置同一窗口，本地已提交的超窗 fork 在两次拉取后仍在盘上。
+  const b = await setupDevice(root, 'B', 'bbbbbbbb', remotePath, { meta: [], errors: [], forks: [] }, { forkRetentionDays: 30 })
+  const pullB = await b.engine.pull()
+  assert.equal(pullB.ok, true, `B first pull failed: ${pullB.error}`)
+  const bOldRel = `sessions/s1/log.jsonl.remote-fork-${old}-cccccccc`
+  const bOldPath = path.join(b.repoDir, ...bOldRel.split('/'))
+  await fs.mkdir(path.dirname(bOldPath), { recursive: true })
+  await fs.writeFile(bOldPath, 'remote-side\n')
+  const bSeeded = await b.git.commitAll('test: seed B committed fork')
+  assert.ok(bSeeded !== null)
+  const pullB2 = await b.engine.pull()
+  assert.equal(pullB2.ok, true, `B second pull failed: ${pullB2.error}`)
+  await fs.access(bOldPath)
 })

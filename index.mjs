@@ -34,6 +34,7 @@ import {
   SESSION_EVENTS,
   STATE_KEY,
   TOOL_PULL,
+  TOOL_PRUNE,
   TOOL_PUSH,
   TOOL_STATUS,
 } from './lib/constants.mjs'
@@ -55,7 +56,7 @@ import { EncryptedBackend, encryptTree, decryptTree, mergeTrees } from './lib/en
 import { selectEncryptionMode } from './lib/backend.mjs'
 import { detectAge, ageEncrypt, ageDecrypt } from './lib/age.mjs'
 import { collectStatus } from './lib/status.mjs'
-import { renderDiff, renderPull, renderPush, renderStatus, errorValue } from './lib/render.mjs'
+import { renderDiff, renderPull, renderPrune, renderPush, renderStatus, errorValue } from './lib/render.mjs'
 import { confirmSync, hasOpenTurn, makeEventGate, maybeAppendSessionEvent, openTurnFromProjection } from './lib/gate.mjs'
 import { sessionSyncDomainSpec } from './lib/domain.mjs'
 import { waitForSessionDurability } from './lib/durability.mjs'
@@ -126,6 +127,7 @@ export function probeIgnorableAppend() {
  * @property {'auto'|'userQuestions'|'approval'} [confirmVia] 确认通道（auto 优先 userQuestions）。
  * @property {ReadonlyArray<{from: string, to: string}>} [cwdMap] 恢复期 cwd 投影表（最长前缀优先；未命中的跨平台 cwd 归一到 sessionRoot/--unmapped--）。
  * @property {boolean} [followSessionSymlinks] 镜像时是否跟随 realpath 仍在 sessionRoot 内的符号链接（默认 false）。
+ * @property {number} [forkRetentionDays] fork 保留窗口（天）：0（默认）关闭；> 0 时每次推送前删除超过窗口的已提交 fork（工具/命令仍可随时手动清理）。
  * @property {number} [graceMs] git 子进程终止宽限（ms）。
  * @property {number} [commandTimeoutMs] 单条 git 命令超时（ms）。
  * @property {number} [maxOutputBytes] git 输出单流收集上限（字节）。
@@ -157,6 +159,7 @@ export const Config = Schema.object({
     to: Schema.string().required(),
   })).default([...DEFAULTS.CWD_MAP]),
   followSessionSymlinks: Schema.boolean().default(DEFAULTS.FOLLOW_SESSION_SYMLINKS),
+  forkRetentionDays: Schema.number().default(DEFAULTS.FORK_RETENTION_DAYS),
   graceMs: Schema.number().default(DEFAULTS.GRACE_MS),
   commandTimeoutMs: Schema.number().default(DEFAULTS.COMMAND_TIMEOUT_MS),
   maxOutputBytes: Schema.number().default(DEFAULTS.MAX_OUTPUT_BYTES),
@@ -190,6 +193,7 @@ export function resolveConfig(config = {}) {
     confirmVia: config.confirmVia ?? DEFAULTS.CONFIRM_VIA,
     cwdMap: normalizeCwdMap(config.cwdMap ?? DEFAULTS.CWD_MAP),
     followSessionSymlinks: config.followSessionSymlinks ?? DEFAULTS.FOLLOW_SESSION_SYMLINKS,
+    forkRetentionDays: config.forkRetentionDays ?? DEFAULTS.FORK_RETENTION_DAYS,
     graceMs: config.graceMs ?? DEFAULTS.GRACE_MS,
     commandTimeoutMs: config.commandTimeoutMs ?? DEFAULTS.COMMAND_TIMEOUT_MS,
     maxOutputBytes: config.maxOutputBytes ?? DEFAULTS.MAX_OUTPUT_BYTES,
@@ -237,6 +241,11 @@ export function resolveConfig(config = {}) {
   }
   if (typeof resolved.followSessionSymlinks !== 'boolean') {
     throw badConfig('followSessionSymlinks must be a boolean')
+  }
+  if (!Number.isInteger(resolved.forkRetentionDays)
+    || resolved.forkRetentionDays < 0
+    || resolved.forkRetentionDays > LIMITS.MAX_FORK_RETENTION_DAYS) {
+    throw badConfig(`forkRetentionDays ${JSON.stringify(resolved.forkRetentionDays)} must be an integer between 0 and ${LIMITS.MAX_FORK_RETENTION_DAYS} (0 disables the retention policy)`)
   }
   if (typeof resolved.commitName !== 'string' || resolved.commitName.trim().length === 0) {
     throw badConfig('commitName must be a non-empty string')
@@ -381,6 +390,7 @@ const TOOL_TEXT = {
     statusDescription: 'Show the session-sync git mirror state: branch, sanitized remote, ahead/behind counts, uncommitted files, fork files from conflicts, and the last pull/push times. Read-only: never confirms, never touches the network.',
     pullDescription: 'Pull remote session changes into the local sync mirror with append-only keep-both merge semantics (local version kept, remote version preserved as fork files — never silently overwritten). Requires user confirmation.',
     pushDescription: 'Mirror local session files into the sync repo, commit, and push to the configured remote. Never force-pushes; a rejected push reconciles by pulling first and retries once. Requires user confirmation.',
+    pruneDescription: 'List or delete fork files (the both-sides-kept copies a conflict leaves in the sync mirror). Dry run by default: reports what would be removed, the age window, and the files kept because they were never committed. With apply: true it deletes them, commits the deletion, and prints the recovery commit — the bytes stay in the mirror history. Requires user confirmation when apply is true.',
   },
 }
 
@@ -429,6 +439,7 @@ export function makeSyncStatusTool(engine, readMeta) {
           cwdProjectionSkipped: { type: 'integer' },
           cwdPlaceholder: { type: 'string' },
           followSessionSymlinks: { type: 'boolean' },
+          forkRetentionDays: { type: 'integer' },
           warnings: { type: 'array', items: { type: 'string' } },
         },
       },
@@ -545,6 +556,7 @@ export function makeSyncPushTool(deps) {
           deleted: { type: 'integer' },
           resurrectSkipped: { type: 'integer' },
           resurrectSkippedPaths: { type: 'array', items: { type: 'string' } },
+          forkPruned: { type: 'integer' },
           remote: { type: 'string' },
           skippedSymlinks: { type: 'integer' },
           skippedSymlinkPaths: { type: 'array', items: { type: 'string' } },
@@ -579,6 +591,73 @@ export function makeSyncPushTool(deps) {
         }, deps.eventGate, (message) => deps.logger.warn(message))
       }
       return result
+    },
+  })
+}
+
+/**
+ * sync_prune 工具定义（默认预演；apply 时走确认门）。
+ * @param {object} deps - {engine, ctx, confirmVia, eventGate, logger}。
+ * @returns {object} 工具定义。
+ */
+export function makeSyncPruneTool(deps) {
+  return defineTool({
+    name: TOOL_PRUNE,
+    description: TOOL_TEXT.en.pruneDescription,
+    parameters: {
+      olderThanDays: {
+        type: 'number',
+        description: 'Age window in days: forks at least this old are candidates. Defaults to the configured forkRetentionDays, or 0 (every fork) when the policy is off. Clamped to 0 or above.',
+      },
+      apply: {
+        type: 'boolean',
+        description: 'false (default) lists the candidates; true deletes them, commits the deletion, and reports the recovery commit. Requires user confirmation.',
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          ok: { type: 'boolean', required: true },
+          apply: { type: 'boolean' },
+          olderThanDays: { type: 'number' },
+          total: { type: 'integer' },
+          candidates: { type: 'array', items: { type: 'string' } },
+          uncommitted: { type: 'array', items: { type: 'string' } },
+          tooNew: { type: 'array', items: { type: 'string' } },
+          bytes: { type: 'integer' },
+          head: { type: 'string' },
+          deleted: { type: 'integer' },
+          failed: { type: 'array', items: { type: 'string' } },
+          committed: { type: 'string' },
+          error: { type: 'string' },
+        },
+      },
+      render(_args, value) {
+        return [{ type: 'text', text: renderPrune(value) }]
+      },
+    },
+    async execute(args, exec) {
+      exec.signal?.throwIfAborted()
+      const apply = args?.apply === true
+      const olderThanDays = typeof args?.olderThanDays === 'number' ? args.olderThanDays : undefined
+      if (apply) {
+        const verdict = await confirmSync(
+          {
+            ctx: deps.ctx,
+            confirmVia: deps.confirmVia,
+            action: 'prune',
+            summary: `Delete fork files older than ${olderThanDays ?? 'the configured retention window'}; the bytes stay in the mirror history and the deletion is committed.`,
+          },
+          exec.agent,
+          exec.signal,
+        )
+        if (!verdict.allowed) {
+          return errorValue(verdict.reason ?? 'confirmation failed (fail closed)')
+        }
+      }
+      return deps.engine.pruneForks({ olderThanDays, apply })
     },
   })
 }
@@ -776,6 +855,7 @@ export function apply(ctx, config = {}) {
     // 活会话探针（#35/#39）：ctx.sessions.get 只返回宿主当前持有的会话。
     // 持有中的日志绝不在底下重写（seq 游标会过期）或删除（header 会丢）。
     isSessionLive: (sessionId) => ctx.sessions.get(SessionId(sessionId)) !== undefined,
+    forkRetentionDays: resolved.forkRetentionDays,
     reportMeta,
     reportError,
     logger,
@@ -852,7 +932,7 @@ export function apply(ctx, config = {}) {
     ctx.commands.register({
       name: COMMAND_NAME,
       description: 'Cross-device session sync: status, pull/push the git mirror with keep-both conflict resolution, or diff against the last-fetched remote.',
-      input: { hint: '[status | pull | push | diff | log | help]' },
+      input: { hint: '[status | pull | push | diff | prune | log | help]' },
       async handler(invocation) {
         return handleSyncCommand(invocation)
       },
@@ -869,15 +949,16 @@ export function apply(ctx, config = {}) {
     const session = agent?.session
     const action = rawInput.trim().split(/\s+/u)[0]?.toLowerCase() || 'status'
     try {
-      if (action === 'help' || (action !== 'status' && action !== 'pull' && action !== 'push' && action !== 'diff' && action !== 'log')) {
+      if (action === 'help' || (action !== 'status' && action !== 'pull' && action !== 'push' && action !== 'diff' && action !== 'prune' && action !== 'log')) {
         return {
           kind: 'success',
           text: [
-            'sync: usage — /sync [status | pull | push | diff | log | help]',
+            'sync: usage — /sync [status | pull | push | diff | prune | log | help]',
             '  status  show mirror state (default): branch, remote, ahead/behind, dirty, forks',
             '  pull    fetch + merge remote changes (keep-both; confirms first)',
             '  push    mirror + commit + push local changes (confirms first)',
             '  diff    uncommitted changes + HEAD..remote stat (read-only)',
+            '  prune   list or delete fork files: --older-than <days> [--apply] (dry run without --apply)',
             '  log     last commits in the sync repository',
           ].join('\n'),
         }
@@ -900,6 +981,41 @@ export function apply(ctx, config = {}) {
         const status = await engine.status()
         const lines = status.lastCommits.length > 0 ? status.lastCommits : ['(no commits yet)']
         return { kind: 'success', text: `sync: last commits in ${repoDir}:\n${lines.map(line => `  ${line}`).join('\n')}` }
+      }
+      if (action === 'prune') {
+        const tokens = rawInput.trim().split(/\s+/u).slice(1)
+        /** @type {number|undefined} */
+        let olderThanDays
+        let apply = false
+        for (let index = 0; index < tokens.length; index += 1) {
+          const token = tokens[index]
+          if (token === '--apply' || token === 'apply') {
+            apply = true
+          } else if (token === '--older-than' || token === '--days') {
+            const value = Number(tokens[index + 1])
+            if (Number.isFinite(value) && value >= 0) {
+              olderThanDays = value
+              index += 1
+            }
+          } else if (/^\d+$/u.test(token ?? '')) {
+            olderThanDays = Number(token)
+          }
+        }
+        if (apply) {
+          const verdict = await confirmSync({
+            ctx,
+            confirmVia: resolved.confirmVia,
+            action: 'prune',
+            summary: `Delete fork files older than ${olderThanDays ?? (resolved.forkRetentionDays > 0 ? `${resolved.forkRetentionDays} days` : 'any age')} from the sync mirror; the bytes stay in its history and the deletion is committed.`,
+          }, agent, signal)
+          if (!verdict.allowed) {
+            const reason = verdict.reason ?? 'no confirmation answerer (fail closed)'
+            logger.info(`sync prune denied (${verdict.channel}: ${reason})`)
+            return { kind: 'error', text: `sync: cancelled: ${reason}` }
+          }
+        }
+        const pruned = await engine.pruneForks({ olderThanDays, apply })
+        return { kind: pruned.ok ? 'success' : 'error', text: renderPrune(pruned) }
       }
       // pull / push：覆盖性操作必须经确认门（无回答者失败关闭）。
       const summary = action === 'push'
@@ -955,6 +1071,7 @@ export function apply(ctx, config = {}) {
       toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta))
       toolCtx.tools.register(makeSyncPullTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
       toolCtx.tools.register(makeSyncPushTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
+      toolCtx.tools.register(makeSyncPruneTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
     })
   }
 
@@ -1037,6 +1154,7 @@ export {
   decryptTree,
   mergeTrees,
   collectStatus,
+  renderPrune,
   renderStatus,
   renderDiff,
   renderPull,

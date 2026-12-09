@@ -139,6 +139,7 @@ test('disposing the contributing fiber removes /sync and the sync_* tools', asyn
     assert.ok(harness.ctx.tools.get('sync_status') !== undefined)
     assert.ok(harness.ctx.tools.get('sync_pull') !== undefined)
     assert.ok(harness.ctx.tools.get('sync_push') !== undefined)
+    assert.ok(harness.ctx.tools.get('sync_prune') !== undefined)
 
     await harness.pluginFiber.dispose()
 
