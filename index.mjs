@@ -386,7 +386,7 @@ const TOOL_TEXT = {
 
 /** sync_status 工具规范结果（与工具 schema 同构）。 */
 /** @typedef {{ok: boolean, branch: string, remote: string, head?: string, remoteHead?: string, ahead: number, behind: number, dirty: string[], forks: string[], diffStat: string, mergeInProgress: boolean, lastCommits: string[], lastPullAt?: number, lastPushAt?: number, lastError?: string, error?: string, skippedSymlinks?: number, skippedSymlinkPaths?: string[], followedSymlinks?: number, cwdMapped?: number, cwdUnmapped?: number, cwdProjectionSkipped?: number, cwdPlaceholder?: string, followSessionSymlinks?: boolean, warnings?: string[]}} StatusValue */
-/** @typedef {{ok: boolean, pulled?: boolean, merged?: boolean, adopted?: number, appended?: number, diverged?: number, forks?: string[], head?: string, restored?: number, cwdMapped?: number, cwdUnmapped?: number, error?: string, warnings?: string[]}} PullValue */
+/** @typedef {{ok: boolean, pulled?: boolean, merged?: boolean, adopted?: number, appended?: number, diverged?: number, forks?: string[], head?: string, restored?: number, cwdMapped?: number, cwdUnmapped?: number, liveSkipped?: number, keptLive?: string[], error?: string, warnings?: string[]}} PullValue */
 /** @typedef {{ok: boolean, pushed?: boolean, head?: string, mirrored?: number, deleted?: number, remote?: string, skippedSymlinks?: number, skippedSymlinkPaths?: string[], error?: string, warnings?: string[]}} PushValue */
 
 /**
@@ -771,6 +771,9 @@ export function apply(ctx, config = {}) {
     deviceId: 'pending',
     cwdMap: resolved.cwdMap,
     followSessionSymlinks: resolved.followSessionSymlinks,
+    // 活会话探针（#35/#39）：ctx.sessions.get 只返回宿主当前持有的会话。
+    // 持有中的日志绝不在底下重写（seq 游标会过期）或删除（header 会丢）。
+    isSessionLive: (sessionId) => ctx.sessions.get(SessionId(sessionId)) !== undefined,
     reportMeta,
     reportError,
     logger,

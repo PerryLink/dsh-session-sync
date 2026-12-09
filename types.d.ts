@@ -191,6 +191,10 @@ export interface PullValue {
   restored?: number
   cwdMapped?: number
   cwdUnmapped?: number
+  /** 宿主持有、因此本次未重写的会话文件数（#35；活日志绝不在底下重写）。 */
+  liveSkipped?: number
+  /** 因会话仍被宿主持有而保留的本机副本路径（#39；活会话日志绝不删除）。 */
+  keptLive?: string[]
   error?: string
   warnings?: string[]
 }

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A live session's log is never pruned or rewritten underneath the host (#35, #39).** `pruneRestoredSessions()` deleted a restored local copy whenever the mirror entry disappeared and the bytes still matched the restore-time hash — which is exactly the state of a *live but idle* session. The host kept appending, and because the persistence layer writes the header only once, the result was a header-less fragment starting at the in-memory seq. `restoreSessionRoot()` had the mirror-image bug: writing merged bytes under a live session left the host's in-memory seq cursor stale, so its next append reused seqs already on disk and the log became unloadable. Both paths now take the optional `isSessionLive(sessionId)` probe (wired in `index.mjs` to `ctx.sessions.get(id) !== undefined`), leave a held session's bytes and restore/projection state untouched, and surface `liveSkipped` / `keptLive` in the pull result and warnings. A missing probe keeps the previous behavior; a throwing probe is treated as live (delete/overwrite nothing). Regression tests: `test/live-guard.test.mjs`.
+
 ## [0.3.8] - 2026-12-05
 
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
