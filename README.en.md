@@ -164,10 +164,11 @@ Most-used keys:
 | `pullIntervalMinutes` | `0` | Periodic pull every N minutes (`0` = off, max `10080`) |
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
+| `importMode` | `all` | Pull-side import filter: `all` imports every mirror session; `non-archived` skips sessions flagged archived (sync up is always complete; unchecking re-imports the full list) |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Full configuration table (24 keys)</summary>
+<summary>Full configuration table (25 keys)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -187,6 +188,7 @@ Most-used keys:
 | `pullIntervalMinutes` | `0` | Periodic pull every N minutes (`0` = off, max `10080`) |
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
+| `importMode` | `all` | Pull-side import filter: `all` imports every mirror session; `non-archived` skips sessions flagged archived (sync up is always complete; unchecking re-imports the full list) |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Grace period for git kills (ms) |
 | `commandTimeoutMs` | `120000` | Per-command timeout (ms) |
@@ -302,6 +304,10 @@ The mirror **never follows symbolic links** by default (a safety boundary). Andr
 
 - `sync_status` reports `skippedSymlinks` / `skippedSymlinkPaths` (count and path samples) and `followedSymlinks`; push results carry the same warning.
 - `followSessionSymlinks: true` (default `false`) follows only links whose `realpath` stays inside `sessionRoot`; links that escape are always skipped and counted.
+
+### Archive status and import filtering
+
+Sync **up** is always complete: every session, archived or not, is mirrored and pushed, and each device on the plaintext git backend publishes its archive set to `status/<deviceId>.json` (latest `at` wins per session; unarchiving writes a tombstone). Sync **down** is optional: with `importMode: non-archived`, a pull imports only sessions not flagged archived — the others stay in the mirror and are never deleted locally. The import pass runs on every pull, even when the remote has no new commits, so unchecking the option re-imports the full list on the next pull. Archive state is read from the host's workspace registry (the open `workspace` storage domain, falling back to `storages/workspace.json` beside the session root); when neither the local registry nor any remote manifest is readable the plugin imports everything, and the pull warns once only when no archive status is available at all. Archive-status publishing and import filtering apply to the plaintext git backend; the encrypted backend only merges the mirror.
 
 ## Known limitations
 

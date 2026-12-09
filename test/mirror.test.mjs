@@ -269,3 +269,28 @@ test('without a git directory the mirror still works, it just never deletes', as
   const second = await mirrorSessionRoot({ sessionRoot: src, repoDir: repo, mirrorDir: 'sessions' })
   assert.deepEqual(second.deleted, [], 'no snapshot store means no deletions — never a wrong delete')
 })
+
+test('import filter skips archived sessions (native layout) and imports the rest', async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const src = path.join(root, 'sessions')
+  const repo = path.join(root, 'repo')
+  const bytes = Buffer.from('frame-A\n')
+  await fs.mkdir(path.join(repo, 'sessions', 's1'), { recursive: true })
+  await fs.mkdir(path.join(repo, 'sessions', 's2'), { recursive: true })
+  await fs.writeFile(path.join(repo, 'sessions', 's1', 'session.v4.jsonl.zstd'), bytes)
+  await fs.writeFile(path.join(repo, 'sessions', 's2', 'session.v4.jsonl.zstd'), bytes)
+  const archived = await restoreSessionRoot({
+    mirrorRoot: path.join(repo, 'sessions'),
+    sessionRoot: src,
+    isSessionArchived: (id) => id === 's1',
+  })
+  assert.equal(archived.archivedSkipped, 1)
+  assert.equal(archived.restored, 1)
+  await assert.rejects(fs.readFile(path.join(src, 's1', 'session.v4.jsonl.zstd')), { code: 'ENOENT' })
+  assert.deepEqual(await fs.readFile(path.join(src, 's2', 'session.v4.jsonl.zstd')), bytes)
+  const unarchived = await restoreSessionRoot({ mirrorRoot: path.join(repo, 'sessions'), sessionRoot: src })
+  assert.equal(unarchived.archivedSkipped, 0)
+  assert.equal(unarchived.restored, 1)
+  assert.deepEqual(await fs.readFile(path.join(src, 's1', 'session.v4.jsonl.zstd')), bytes)
+})

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Archive-aware import (`importMode`) — sync up complete, sync down filterable.** Sync up is unchanged and never filtered: every session file, archived or not, is mirrored and pushed, and each device on the plaintext git backend now also publishes its own archive set to `status/<deviceId>.json` (`{entries: {sessionId: {archived, at}}}`, one file per device so the manifests never conflict; unarchiving writes an `archived: false` tombstone). On pull, the merged status (latest `at` per session across devices; a tie keeps the archived side) plus the local workspace archive set feed an `isSessionArchived(id)` predicate: with `importMode: non-archived`, `restoreSessionRoot` skips flagged sessions (`archivedSkipped`) and leaves the mirror untouched; `importMode: all` (default) imports everything as before. The pull's import pass now runs on every pull — after a merge, or with no new remote commits at all — so changing `importMode` (or `cwdMap`) takes effect on the next pull, and unchecking `non-archived` re-imports the full list because the backup still holds every session. Import filtering never deletes an existing local copy (its projection entry is carried forward); it only decides what is written. The archive set is read through the host's open `workspace` storage domain (`ctx.storageDomain.get('workspace').global.get()`) with a `storages/workspace.json` fallback beside the session root; when neither the local registry nor any remote manifest is readable it imports everything, and the pull warns once only when no archive status is available at all. `sync_status` reports `importMode` and `archivedFlagged` and pull reports `archivedSkipped` on the plaintext backend. Scope: the plaintext git backend performs restores, publishes archive status and filters imports; the encrypted backend still only merges the mirror and does neither. Regression tests cover manifest parse/merge/publish/read (including malformed files, tombstones, and tie-breaking), the restore filter for both native and projected layouts (existing copies preserved, unarchive re-imports), and a two-device push/pull roundtrip where the no-new-commits import pass performs the restore.
+
 ## [0.3.9] - 2026-12-09
 
 ### Fixed

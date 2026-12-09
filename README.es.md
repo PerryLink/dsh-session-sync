@@ -165,10 +165,11 @@ Claves más usadas:
 | `pullIntervalMinutes` | `0` | Pull periódico cada N minutos (`0` = apagado, máximo `10080`) |
 | `cwdMap` | `[]` | Proyección de cwd en la restauración `[{from, to}]` (gana el prefijo más largo; los cwd multiplataforma sin coincidencia quedan en solo lectura bajo `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Sigue enlaces simbólicos cuyo realpath permanece dentro de `sessionRoot` (diagnóstico para Android/proot) |
+| `importMode` | `all` | Filtro de importación en el pull: `all` importa todas las sesiones del espejo; `non-archived` omite las marcadas como archivadas (la subida siempre es completa; al desmarcar se reimporta la lista completa) |
 | `confirmVia` | `auto` | Canal de confirmación: `auto` (primero userQuestions, luego approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Tabla de configuración completa (24 claves)</summary>
+<summary>Tabla de configuración completa (25 claves)</summary>
 
 | Clave | Valor por defecto | Significado |
 |---|---|---|
@@ -188,6 +189,7 @@ Claves más usadas:
 | `pullIntervalMinutes` | `0` | Pull periódico cada N minutos (`0` = apagado, máximo `10080`) |
 | `cwdMap` | `[]` | Proyección de cwd en la restauración `[{from, to}]` (gana el prefijo más largo; los cwd multiplataforma sin coincidencia quedan en solo lectura bajo `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Sigue enlaces simbólicos cuyo realpath permanece dentro de `sessionRoot` (diagnóstico para Android/proot) |
+| `importMode` | `all` | Filtro de importación en el pull: `all` importa todas las sesiones del espejo; `non-archived` omite las marcadas como archivadas (la subida siempre es completa; al desmarcar se reimporta la lista completa) |
 | `confirmVia` | `auto` | Canal de confirmación: `auto` (primero userQuestions, luego approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Margen de gracia para matar git (ms) |
 | `commandTimeoutMs` | `120000` | Timeout por comando (ms) |
@@ -303,6 +305,10 @@ El espejo **nunca sigue enlaces simbólicos** por defecto (límite de seguridad)
 
 - `sync_status` informa `skippedSymlinks` / `skippedSymlinkPaths` (recuento y muestras de rutas) y `followedSymlinks`; el resultado de push lleva el mismo aviso.
 - `followSessionSymlinks: true` (por defecto `false`) sigue solo los enlaces cuyo `realpath` permanece dentro de `sessionRoot`; los enlaces que escapan siempre se omiten y se cuentan.
+
+### Estado de archivo y filtro de importación
+
+La sincronización **hacia arriba** siempre es completa: cada sesión, archivada o no, se espeja y se sube, y cada dispositivo con el backend git en claro publica su conjunto de archivados en `status/<deviceId>.json` (por sesión gana el `at` más reciente; desarchivar escribe una lápida). La sincronización **hacia abajo** es opcional: con `importMode: non-archived`, un pull solo importa las sesiones no marcadas como archivadas; las demás quedan en el espejo y nunca se borran del disco local. La pasada de importación corre en cada pull, incluso sin commits nuevos en el remoto, así que desmarcar la opción restaura la lista completa en el siguiente pull. El estado de archivo se lee del registro de workspaces del host (el dominio de almacenamiento `workspace` abierto, con alternativa en `storages/workspace.json` junto a la raíz de sesiones); cuando ni el registro local ni ningún manifiesto remoto son legibles, el plugin importa todo, y el pull avisa una vez solo si no hay ningún estado de archivo disponible. La publicación del estado de archivo y el filtro de importación se aplican al backend git en claro; el backend cifrado solo fusiona el espejo.
 
 ## Limitaciones conocidas
 
