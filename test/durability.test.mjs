@@ -69,7 +69,9 @@ async function createPersistedLiveSession(ctx, id) {
 function createLiveSession(ctx, id) {
   const sessionId = SessionId(id)
   const header = buildSessionHeader(sessionId)
-  const data = new ArraySessionData(checkSessionLog(sessionId, header, undefined, undefined, 'snapshot'))
+  const sessionData = ctx.get('sessionData')
+  if (sessionData === undefined) throw new Error('createLiveSession requires the sessionData service (mount PersistedSessionDataService first)')
+  const data = new ArraySessionData(checkSessionLog(sessionId, header, undefined, undefined, 'snapshot'), sessionData)
   const session = ctx.sessions.prepare(data, { mode: 'create' })
   ctx.effect(function* () {
     yield ctx.sessions.enter(session)
@@ -271,6 +273,7 @@ test('the mounted plugin mirrors a turn/end only after the writer flushed it', a
 
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(CommandRuntime)
   ctx.provide('storageDomain', makeStorageDomain())
   ctx.provide('subprocess', makeSubprocess())

@@ -25,6 +25,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { checkSessionLog, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Context } from '@deepseek-ai/cordis'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { Session } from '@deepseek-ai/dsh-session-store'
 import {
   assertV4RowAdmission,
@@ -138,14 +140,20 @@ test('the host encodes the notice back to a physical row', () => {
   assert.doesNotThrow(() => releasedV4SessionFormatCodec.encodeEvent(row))
 })
 
-test('Session.fromData reads the notice back and derives it for the model', () => {
-  const id = SessionId(SESSION_ID)
-  const data = new ArraySessionData(checkSessionLog(id, { ...SESSION_HEADER }, [row], SessionLogOffset(0), 'snapshot'))
-  const session = Session.fromData(data, { mode: 'restore' })
-  const messages = session.deriveMessages()
-  assert.equal(messages.length, 1)
-  assert.equal(messages[0].role, 'user')
-  assert.equal(messages[0].source.kind, PLUGIN_SOURCE_KIND)
+test('Session.fromData reads the notice back and derives it for the model', async () => {
+  const ctx = new Context()
+  await ctx.plugin(PersistedSessionDataService)
+  try {
+    const id = SessionId(SESSION_ID)
+    const data = new ArraySessionData(checkSessionLog(id, { ...SESSION_HEADER }, [row], SessionLogOffset(0), 'snapshot'), ctx.sessionData)
+    const session = Session.fromData(data, { mode: 'restore' })
+    const messages = session.deriveMessages()
+    assert.equal(messages.length, 1)
+    assert.equal(messages[0].role, 'user')
+    assert.equal(messages[0].source.kind, PLUGIN_SOURCE_KIND)
+  } finally {
+    await ctx.fiber.dispose()
+  }
 })
 
 test('the host still admits a V3-migrated legacy notice (plugin:dsh-session-sync)', () => {

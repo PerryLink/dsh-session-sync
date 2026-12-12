@@ -86,12 +86,16 @@ export const inject = ['sessions', 'commands', 'storageDomain', 'subprocess']
  * 信封选项（ignorable 只是读取路径的标记）→ 探测事件均无 ignorable →
  * false（门保持关闭）；
  * append 会盖章 ignorable 信封的宿主 → true（sync/* 以 ignorable 落盘）。
+ * @param {import('@deepseek-ai/dsh-session-data').SessionDataService} [sessionData] -
+ *   宿主当前挂载的 sessionData 服务：detached 数据只绑定它做 state 读取（append 不落盘，
+ *   本探测也不读 state）；缺失时 0.3.0+ 的二参构造无法成立 → 失败关闭（false）。
  * @returns {boolean} 宿主支持 ignorable 信封。
  */
-export function probeIgnorableAppend() {
+export function probeIgnorableAppend(sessionData) {
   try {
+    if (sessionData === undefined) return false
     const id = SessionId('probe-ignorable-append')
-    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'))
+    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'), sessionData)
     const session = Session.fromData(data, { mode: 'create' })
     const event = session.append(SESSION_EVENTS.PUSH, {
       sessionId: 'probe',
@@ -678,7 +682,7 @@ export function apply(ctx, config = {}) {
 
   const logger = ctx.logger(PLUGIN_NAME)
   const warn = (message) => logger.warn(message)
-  const eventGate = makeEventGate(KNOWN_SESSION_EVENT_TYPES, probeIgnorableAppend())
+  const eventGate = makeEventGate(KNOWN_SESSION_EVENT_TYPES, probeIgnorableAppend(ctx.get('sessionData')))
 
   const sessionRoot = resolveSessionRoot(resolved.sessionRoot)
   const repoDir = resolveRepoDir(resolved.repoDir)
