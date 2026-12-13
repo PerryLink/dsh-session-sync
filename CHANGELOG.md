@@ -6,6 +6,12 @@
 
 - Docs: the compatibility table now describes the DeepSeek Harness `dsh-v0.3.0-rc.1` line the header already verified on 2026-12-12 — `engines.dsh` = `>=0.2.0-0 <0.4.0-0 || >=0.2.3-0 <0.3.0-0`, npm dev/test pins `0.3.0-rc.1` — instead of the retired `dsh-v0.2.2-rc.4` / `0.1.7-rc.2` line. The Spanish, Portuguese and Hindi READMEs now state the current version like the Chinese and English ones, and an incomplete duplicated verification line was removed. No code change.
 
+## [0.3.17] - 2026-12-13
+
+### Changed
+
+- Images: add a **real DSH Web UI screenshot** of the installed plugin — the Plugins → Installed detail page captured from an isolated `DSH_HOME` (`dsh plugin --profile web add`, then `dsh web`), showing the name, version and the `1 total · 1 running` component status. All five READMEs link `docs/assets/dsh-session-sync-plugins-card-2026-12-13.png`; the existing demo image keeps its illustrative-mockup label. `capture.json` and `screenshots.json` record the real capture (command, selectors, assertions, SHA-256). No code/API change.
+
 ## [0.3.16] - 2026-12-13
 
 ### Fixed

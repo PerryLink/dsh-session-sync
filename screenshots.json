@@ -12,5 +12,46 @@
     "alt": "Animated dsh-session-sync terminal session",
     "caption": "Illustrative mockup: The same run, assembled line by line.",
     "illustrative": true
+  },
+  {
+    "path": "docs/assets/dsh-session-sync-plugins-card-2026-12-13.png",
+    "kind": "plugins-card",
+    "real": true,
+    "illustrative": false,
+    "surface": "DSH Web UI: sidebar Plugins -> Installed plugin card -> plugin detail page (name + version badge, rendered README, Components section)",
+    "alt": "dsh-session-sync real DSH Web UI screenshot: Plugins -> Installed plugin detail page showing the name Session Sync, version v0.3.17 and component status 1 total · 1 running",
+    "caption": "Real DSH Web UI screenshot (not a render): the Plugins -> Installed plugin detail page after installing the plugin into an isolated DSH_HOME; the header shows the name \"Session Sync\", version badge v0.3.17 and the package id, and the Components section reports \"1 total · 1 running\" (Running).",
+    "captured_at": "2026-12-13T23:14:25+08:00",
+    "command": "DSH_HOME=<isolated mktemp dir> dsh plugin --profile web add <this repo>; DSH_HOME=<same> dsh web --no-open --port <port>; Playwright clicks Plugins -> Installed card -> detail page",
+    "selector": "button.CHBlSW_panelRow[hasText=\"Plugins\"] -> [data-plugin-package=\"dsh-session-sync\"] -> detail page scroll container (scrollTop 70); components count from [class*=\"sectionHead\"] [class*=\"sectionCount\"]",
+    "dsh_version": "0.3.0-rc.1",
+    "dsh_build": "0.3.0-rc.1-bb6cdc3-dirty",
+    "browser": "Chromium (Playwright 1.61.1), headless, --no-sandbox, 1440x900 @1x",
+    "viewport": "1440x900",
+    "display_name": "Session Sync",
+    "version_displayed": "v0.3.17",
+    "package_version": "0.3.17",
+    "components": "1 total · 1 running",
+    "assertions": {
+      "installed_card_present": true,
+      "detail_page_opened": true,
+      "name_matches_card": true,
+      "version_badge": "v0.3.17",
+      "components": "1 total · 1 running",
+      "components_all_running": true,
+      "component_row_status": "Running",
+      "png_1440x900": true,
+      "png_bytes_le_400k": true,
+      "page_errors": []
+    },
+    "blocked_surfaces": [
+      {
+        "surface": "bash / tool-result card (shell CLI)",
+        "status": "not-available",
+        "reason": "package.json declares no bin and the repository ships no CLI executable; dsh-session-sync registers the /sync slash command in the host command service, not a shell binary. A bash shell card would need a CLI that does not exist, so the real Plugins detail page is the surface used."
+      }
+    ],
+    "image_sha256": "d84f17185c9ee6df93c4e77f48e1fb3b17f0d9740dd8490e35aaa4c19af71e6c",
+    "image_bytes": 97251
   }
 ]

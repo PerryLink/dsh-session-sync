@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Current version `0.3.16`.
+Current version `0.3.17`.
 
 **Mirror your session store into a git repository you control — sync across devices, keep both sides on conflict, never lose a turn.**
 
@@ -123,6 +123,12 @@ $DSH_HOME/sessions ──mirror──▶ commit ──push──▶ [sessions] �
 ![dsh-session-sync: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *Illustrative mockup: animated frames rendered from the real command output in this repository (not a screenshot).*
+
+**Real DSH Web UI screenshot** (captured on 2026-12-13 with `dsh web` after installing this package into an isolated `DSH_HOME` via `dsh plugin --profile web add`: the Plugins → Installed plugin detail page, showing the name, version and component status `1 total · 1 running`):
+
+![dsh-session-sync real DSH Web UI screenshot: Plugins -> Installed plugin detail page showing the name Session Sync, version v0.3.17 and component status 1 total · 1 running](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-plugins-card-2026-12-13.png)
+
+*This image is a real DSH Web UI screenshot, not a render; the older image above remains an illustrative mockup.*
 
 These are the plugin's real entry points; install once, then call one.
 

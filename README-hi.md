@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-वर्तमान संस्करण `0.3.16`।
+वर्तमान संस्करण `0.3.17`।
 
 **अपने सत्र संग्रह को उस git रिपॉज़िटरी में बदलें जिसे आप नियंत्रित करते हैं — डिवाइसों के बीच सिंक करें, टकराव पर दोनों पक्ष रखें, और एक भी टर्न न खोएँ।**
 
@@ -51,6 +51,12 @@ dsh plugin --profile <name> add dsh-session-sync
 ![dsh-session-sync का इलस्ट्रेटिव टर्मिनल-आउटपुट रेंडर](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *इलस्ट्रेटिव मॉकअप: इस रिपॉज़िटरी में असली कमांड आउटपुट से रेंडर किए गए एनिमेटेड फ़्रेम (स्क्रीनशॉट नहीं)।*
+
+**DSH वेब UI का वास्तविक स्क्रीनशॉट** (2026-12-13 को अलग `DSH_HOME` में `dsh plugin --profile web add` से इस पैकेज को इंस्टॉल करके `dsh web` से कैप्चर किया गया: Plugins → Installed प्लगइन विवरण पृष्ठ, जिसमें नाम, संस्करण और कंपोनेंट स्थिति `1 total · 1 running` दिखती है):
+
+![dsh-session-sync का वास्तविक DSH वेब UI स्क्रीनशॉट: Plugins -> Installed प्लगइन विवरण पृष्ठ, जिसमें नाम Session Sync, संस्करण v0.3.17 और कंपोनेंट स्थिति 1 total · 1 running दिखती है](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-plugins-card-2026-12-13.png)
+
+*यह छवि DSH वेब UI का वास्तविक स्क्रीनशॉट है, रेंडर नहीं; ऊपर की पुरानी छवि इलस्ट्रेटिव मॉकअप ही है।*
 
 </p>
 

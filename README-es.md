@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Versión actual `0.3.16`.
+Versión actual `0.3.17`.
 
 **Convierte tu almacén de sesiones en un repositorio git que tú controlas: sincroniza entre dispositivos, conserva ambos lados ante cualquier conflicto y no pierdas nunca un turno.**
 
@@ -51,6 +51,12 @@ dsh plugin --profile <name> add dsh-session-sync
 ![dsh-session-sync: mockup ilustrativo (salida real renderizada) de terminal](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
 *Mockup ilustrativo: fotogramas animados renderizados a partir de la salida real del comando en este repositorio (no es una captura de pantalla).*
+
+**Captura real de la interfaz web de DSH** (capturada el 2026-12-13 con `dsh web` tras instalar este paquete en un `DSH_HOME` aislado mediante `dsh plugin --profile web add`: la página de detalle del plugin en Plugins → Installed, con el nombre, la versión y el estado de los componentes `1 total · 1 running`):
+
+![dsh-session-sync captura real de la interfaz web de DSH: página de detalle del plugin en Plugins -> Installed, con el nombre Session Sync, la versión v0.3.17 y el estado de los componentes 1 total · 1 running](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-plugins-card-2026-12-13.png)
+
+*Esta imagen es una captura real de la interfaz web de DSH, no un render; la imagen anterior sigue siendo un mockup ilustrativo.*
 
 </p>
 
