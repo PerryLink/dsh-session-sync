@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-当前版本 `0.3.14`。
+当前版本 `0.3.15`。
 
 **把会话存储镜像成你自己控制的 git 仓库——跨设备同步，冲突两边都留，绝不丢一轮。**
 
@@ -116,9 +116,11 @@ $DSH_HOME/sessions ──镜像──▶ 提交 ──推送──▶ [sessions]
 | `/sync log` | ✅ | — | 同步仓库最近提交 |
 | `/sync pull` | | ✅ | fetch + 合并（两边保留语义；本地保留、远端留存为 fork），并把镜像里本机缺失的会话补回（即使远端无新提交） |
 | `/sync push` | | ✅ | 镜像 + 提交 + 推送；绝不强推，被拒时拉取调和后重试一次 |
+| `/sync prune` | | ✅（`--apply` 时） | 列出或删除已提交的旧 fork：`--older-than <days> [--apply]`（默认预演；`--apply` 需确认，删除后提交，字节仍可从镜像历史恢复） |
 | `sync_status` | ✅ | — | 为模型提供 `/sync status` 同样的信息 |
 | `sync_pull` | | ✅ | 模型可调用的拉取 |
 | `sync_push` | | ✅ | 模型可调用的推送 |
+| `sync_prune` | | ✅（`--apply` 时） | 模型可调用的 fork 清理（默认预演） |
 
 ### 示例
 
@@ -127,11 +129,12 @@ $DSH_HOME/sessions ──镜像──▶ 提交 ──推送──▶ [sessions]
 **详细示例** —— 命令 `/sync help`：
 
 ```text
-sync: usage — /sync [status | pull | push | diff | log | help]
+sync: usage — /sync [status | pull | push | diff | prune | log | help]
   status  show mirror state (default): branch, remote, ahead/behind, dirty, forks
   pull    fetch + merge remote changes (keep-both; confirms first)
   push    mirror + commit + push local changes (confirms first)
   diff    uncommitted changes + HEAD..remote stat (read-only)
+  prune   list or delete fork files: --older-than <days> [--apply] (dry run without --apply)
   log     last commits in the sync repository
 ```
 
@@ -169,7 +172,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `confirmVia` | `auto` | 确认通道：`auto`（优先 userQuestions，其次 approval）、`userQuestions`、`approval` |
 
 <details>
-<summary>完整配置表（25 个键）</summary>
+<summary>完整配置表（27 个键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|

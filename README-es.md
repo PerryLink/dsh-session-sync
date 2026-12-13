@@ -117,9 +117,11 @@ $DSH_HOME/sessions ──espejo──▶ commit ──push──▶ [sessions] �
 | `/sync log` | ✅ | — | Últimos commits del repositorio de sincronización |
 | `/sync pull` | | ✅ | Fetch + merge con semántica de conservar ambos (lo local se conserva, lo remoto se preserva como forks); además restaura las sesiones del espejo que faltan en este dispositivo, aunque el remoto no tenga nada nuevo que fusionar |
 | `/sync push` | | ✅ | Espejo + commit + push; nunca fuerza push, reconcilia y reintenta una vez ante rechazo |
+| `/sync prune` | | ✅ (con `--apply`) | Lista o elimina forks antiguos ya confirmados: `--older-than <days> [--apply]` (simulación por defecto; `--apply` pide confirmación, elimina y hace commit; los bytes siguen recuperables desde el historial del espejo) |
 | `sync_status` | ✅ | — | Los mismos datos que `/sync status` para el modelo |
 | `sync_pull` | | ✅ | Pull invocable por el modelo |
 | `sync_push` | | ✅ | Push invocable por el modelo |
+| `sync_prune` | | ✅ (con `--apply`) | Purga de forks invocable por el modelo (simulación por defecto) |
 
 ### Ejemplos
 
@@ -128,11 +130,12 @@ Estos son los puntos de entrada reales del plugin; instala una vez y llama a uno
 **Ejemplo detallado** — comando `/sync help`:
 
 ```text
-sync: usage — /sync [status | pull | push | diff | log | help]
+sync: usage — /sync [status | pull | push | diff | prune | log | help]
   status  show mirror state (default): branch, remote, ahead/behind, dirty, forks
   pull    fetch + merge remote changes (keep-both; confirms first)
   push    mirror + commit + push local changes (confirms first)
   diff    uncommitted changes + HEAD..remote stat (read-only)
+  prune   list or delete fork files: --older-than <days> [--apply] (dry run without --apply)
   log     last commits in the sync repository
 ```
 
@@ -170,7 +173,7 @@ Claves más usadas:
 | `confirmVia` | `auto` | Canal de confirmación: `auto` (primero userQuestions, luego approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Tabla de configuración completa (25 claves)</summary>
+<summary>Tabla de configuración completa (27 claves)</summary>
 
 | Clave | Valor por defecto | Significado |
 |---|---|---|

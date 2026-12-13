@@ -117,9 +117,11 @@ $DSH_HOME/sessions ──मिरर──▶ commit ──push──▶ [sessi
 | `/sync log` | ✅ | — | सिंक रिपॉज़िटरी के अंतिम commits |
 | `/sync pull` | | ✅ | Fetch + merge, दोनों रखने की शब्दार्थ के साथ (स्थानीय रखा जाता है, रिमोट fork के रूप में सुरक्षित); मिरर में मौजूद पर इस डिवाइस पर गायब सत्र भी पुनर्स्थापित करता है, तब भी जब रिमोट पर merge करने को कुछ नया न हो |
 | `/sync push` | | ✅ | मिरर + commit + push; कभी force-push नहीं, अस्वीकृति पर एक बार समाधान करके पुनः प्रयास |
+| `/sync prune` | | ✅ (`--apply` के साथ) | पुराने committed fork सूचीबद्ध या हटाएँ: `--older-than <days> [--apply]` (डिफ़ॉल्ट dry run; `--apply` पुष्टि के बाद हटाकर commit करता है — बाइट्स मिरर इतिहास में वसूली योग्य रहते हैं) |
 | `sync_status` | ✅ | — | मॉडल के लिए `/sync status` जैसे ही तथ्य |
 | `sync_pull` | | ✅ | मॉडल द्वारा कॉल करने योग्य pull |
 | `sync_push` | | ✅ | मॉडल द्वारा कॉल करने योग्य push |
+| `sync_prune` | | ✅ (`--apply` के साथ) | मॉडल द्वारा कॉल करने योग्य fork सफ़ाई (डिफ़ॉल्ट dry run) |
 
 ### उदाहरण
 
@@ -128,11 +130,12 @@ $DSH_HOME/sessions ──मिरर──▶ commit ──push──▶ [sessi
 **विस्तृत उदाहरण** — कमांड `/sync help`:
 
 ```text
-sync: usage — /sync [status | pull | push | diff | log | help]
+sync: usage — /sync [status | pull | push | diff | prune | log | help]
   status  show mirror state (default): branch, remote, ahead/behind, dirty, forks
   pull    fetch + merge remote changes (keep-both; confirms first)
   push    mirror + commit + push local changes (confirms first)
   diff    uncommitted changes + HEAD..remote stat (read-only)
+  prune   list or delete fork files: --older-than <days> [--apply] (dry run without --apply)
   log     last commits in the sync repository
 ```
 
@@ -170,7 +173,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `confirmVia` | `auto` | पुष्टि चैनल: `auto` (पहले userQuestions, फिर approval), `userQuestions`, `approval` |
 
 <details>
-<summary>पूरी कॉन्फ़िगरेशन तालिका (25 कुंजियाँ)</summary>
+<summary>पूरी कॉन्फ़िगरेशन तालिका (27 कुंजियाँ)</summary>
 
 | कुंजी | डिफ़ॉल्ट | अर्थ |
 |---|---|---|

@@ -117,9 +117,11 @@ $DSH_HOME/sessions ──espelho──▶ commit ──push──▶ [sessions] 
 | `/sync log` | ✅ | — | Últimos commits do repositório de sincronização |
 | `/sync pull` | | ✅ | Fetch + merge com semântica de manter ambos (o local é mantido, o remoto é preservado como forks); também restaura as sessões do espelho que faltam neste dispositivo, mesmo quando o remoto não tem nada novo para mesclar |
 | `/sync push` | | ✅ | Espelho + commit + push; nunca força push, reconcilia e tenta de novo uma vez em caso de rejeição |
+| `/sync prune` | | ✅ (com `--apply`) | Lista ou remove forks antigos já confirmados: `--older-than <days> [--apply]` (dry run por padrão; `--apply` pede confirmação, remove e faz commit; os bytes continuam recuperáveis no histórico do espelho) |
 | `sync_status` | ✅ | — | Os mesmos fatos de `/sync status` para o modelo |
 | `sync_pull` | | ✅ | Pull invocável pelo modelo |
 | `sync_push` | | ✅ | Push invocável pelo modelo |
+| `sync_prune` | | ✅ (com `--apply`) | Limpeza de forks invocável pelo modelo (dry run por padrão) |
 
 ### Exemplos
 
@@ -128,11 +130,12 @@ Estes são os pontos de entrada reais do plugin; instale uma vez e chame um dele
 **Exemplo detalhado** — comando `/sync help`:
 
 ```text
-sync: usage — /sync [status | pull | push | diff | log | help]
+sync: usage — /sync [status | pull | push | diff | prune | log | help]
   status  show mirror state (default): branch, remote, ahead/behind, dirty, forks
   pull    fetch + merge remote changes (keep-both; confirms first)
   push    mirror + commit + push local changes (confirms first)
   diff    uncommitted changes + HEAD..remote stat (read-only)
+  prune   list or delete fork files: --older-than <days> [--apply] (dry run without --apply)
   log     last commits in the sync repository
 ```
 
@@ -170,7 +173,7 @@ Chaves mais usadas:
 | `confirmVia` | `auto` | Canal de confirmação: `auto` (userQuestions primeiro, depois approval), `userQuestions`, `approval` |
 
 <details>
-<summary>Tabela de configuração completa (25 chaves)</summary>
+<summary>Tabela de configuração completa (27 chaves)</summary>
 
 | Chave | Padrão | Significado |
 |---|---|---|
