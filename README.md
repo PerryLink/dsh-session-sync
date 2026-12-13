@@ -195,6 +195,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `commitEmail` | `dsh-session-sync@localhost` | 提交者邮箱 |
 | `registerCommand` | `true` | 注册 `/sync` 命令 |
 | `registerTools` | `true` | tools 服务存在时注册 `sync_*` 工具 |
+| `repairAfterPull` | `true` | pull 后补齐派生缓存（标题投影 + workspace 分组），避免新会话显示"未命名/未分组" |
 
 </details>
 

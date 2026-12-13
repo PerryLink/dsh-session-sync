@@ -68,3 +68,10 @@
         # Surface switches: register the /sync command and the sync_* tools.
         registerCommand: true
         registerTools: true
+        # After a pull, top up the host's derived caches that the mirror does not
+        # carry: session titles (session_projcache) and workspace grouping
+        # (workspace.json sessionIds). Neither is synced and neither is rebuilt
+        # when new session files appear, so without this every pulled session
+        # stays "untitled / ungrouped" until it is opened by hand. Additive only;
+        # failures are logged as warnings and never fail the pull.
+        repairAfterPull: true

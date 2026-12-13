@@ -196,6 +196,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `commitEmail` | `dsh-session-sync@localhost` | commit लेखक का ईमेल |
 | `registerCommand` | `true` | `/sync` कमांड पंजीकृत करता है |
 | `registerTools` | `true` | tools सेवा मौजूद होने पर `sync_*` टूल पंजीकृत करता है |
+| `repairAfterPull` | `true` | pull के बाद व्युत्पन्न कैश (शीर्षक और workspace समूह) भरता है ताकि नए सत्र बिना शीर्षक/समूह न रहें |
 
 </details>
 

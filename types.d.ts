@@ -139,6 +139,13 @@ export interface Config {
   registerCommand?: boolean
   /** tools 服务存在时注册 sync_* 工具（默认 true）。 */
   registerTools?: boolean
+  /**
+   * pull 之后补齐宿主的派生缓存（PR #42；默认 true）：会话标题投影
+   * （storages/session_projcache）与 workspace 分组（storages/workspace.json）。
+   * 两者不在同步范围内，宿主也不会因新文件出现而自动补齐；补齐只增不改，
+   * 失败只记警告，绝不让 pull 失败。
+   */
+  repairAfterPull?: boolean
 }
 
 /** sync_status 工具规范结果。 */
@@ -194,6 +201,10 @@ export interface PullValue {
   cwdUnmapped?: number
   /** 宿主持有、因此本次未重写的会话文件数（#35；活日志绝不在底下重写）。 */
   liveSkipped?: number
+  /** pull 后补齐标题投影缓存的统计（PR #42；repairAfterPull: false 时缺席）。 */
+  titlesRepaired?: { created: number, filled: number, skipped: number, failures: string[] }
+  /** pull 后补齐 workspace 分组的统计（PR #42；宿主未暴露 registry 时 supported: false）。 */
+  groupsRepaired?: { supported: boolean, created: number, attached: number, skipped: number, failures: string[] }
   /** 因会话仍被宿主持有而保留的本机副本路径（#39；活会话日志绝不删除）。 */
   keptLive?: string[]
   error?: string

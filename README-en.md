@@ -195,6 +195,7 @@ Most-used keys:
 | `commitEmail` | `dsh-session-sync@localhost` | Commit author email |
 | `registerCommand` | `true` | Register the `/sync` command |
 | `registerTools` | `true` | Register the `sync_*` tools when the tools service is present |
+| `repairAfterPull` | `true` | After a pull, top up derived caches (title projection + workspace grouping) so new sessions are not left untitled/ungrouped |
 
 </details>
 

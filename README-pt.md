@@ -196,6 +196,7 @@ Chaves mais usadas:
 | `commitEmail` | `dsh-session-sync@localhost` | E-mail do autor do commit |
 | `registerCommand` | `true` | Registra o comando `/sync` |
 | `registerTools` | `true` | Registra as ferramentas `sync_*` quando o serviço tools está presente |
+| `repairAfterPull` | `true` | Após um pull, completa os caches derivados (título e agrupamento de workspace) para que sessões novas não fiquem sem título nem grupo |
 
 </details>
 
