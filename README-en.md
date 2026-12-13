@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Current version `0.3.13`.
+Current version `0.3.14`.
 
 **Mirror your session store into a git repository you control — sync across devices, keep both sides on conflict, never lose a turn.**
 
@@ -118,9 +118,9 @@ $DSH_HOME/sessions ──mirror──▶ commit ──push──▶ [sessions] �
 
 ### Examples
 
-![dsh-session-sync: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
+![dsh-session-sync: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-session-sync/main/docs/assets/dsh-session-sync-demo.gif)
 
-*Animated replay of a real run recorded in this repository.*
+*Illustrative mockup: animated frames rendered from the real command output in this repository (not a screenshot).*
 
 These are the plugin's real entry points; install once, then call one.
 

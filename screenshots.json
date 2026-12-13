@@ -3,12 +3,14 @@
     "path": "docs/assets/dsh-session-sync-hero.png",
     "kind": "hero",
     "alt": "dsh-session-sync terminal output",
-    "caption": "Real dsh-session-sync test run; test suite green."
+    "caption": "Illustrative mockup: rendered from dsh-session-sync test run; test suite green.",
+    "illustrative": true
   },
   {
     "path": "docs/assets/dsh-session-sync-demo.gif",
     "kind": "demo",
     "alt": "Animated dsh-session-sync terminal session",
-    "caption": "The same run, assembled line by line."
+    "caption": "Illustrative mockup: The same run, assembled line by line.",
+    "illustrative": true
   }
 ]
