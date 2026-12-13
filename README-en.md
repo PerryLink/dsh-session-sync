@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Current version `0.3.15`.
+Current version `0.3.16`.
 
 **Mirror your session store into a git repository you control — sync across devices, keep both sides on conflict, never lose a turn.**
 
@@ -285,6 +285,7 @@ What it does **not** protect (the boundary):
 
 - **Keys and age identities are yours to manage.** The recipient/identity files are never shipped, stored, or rotated by the plugin. If a key leaks, the mirror content it protects is exposed. Use a passphrase-less identity and keep it out of the repository.
 - **The remote is still a private repository in practice.** git metadata — commit messages, the `.gitignore`, the `encrypted/` path structure, branch names, and push/fetch activity — remains visible to the remote host. Encryption hides the *content*, not the fact that you sync, nor the shape of your session tree.
+- **The incremental manifest exposes content hashes.** `encrypted/.enc-manifest.json` is committed with the ciphertext tree and maps each plaintext file's relative path to its plaintext SHA-256 (used to skip re-encryption). It carries no session bytes, and the paths are already visible as `.age` filenames, but the hashes can confirm known candidate content; always treat the remote as a private repository.
 - **Plaintext still exists locally.** The mirror at `<repoDir>/sessions/` is plaintext on disk; encryption protects the transmitted/remote copy, not local disk encryption or the live session store.
 - **Graceful degradation means plaintext.** With `backend: encrypted`, if `age` is missing, or `ageRecipient`/`ageIdentity` is empty, the plugin falls back to the plaintext git path **and warns explicitly** in the status/log — it never silently pretends to encrypt. Check `/sync status` for the warning before trusting the remote as encrypted.
 

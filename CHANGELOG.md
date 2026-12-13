@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.16] - 2026-12-13
+
+### Fixed
+
+- **An encrypted push no longer re-encrypts the whole session tree on every push (#41).** `encryptTree()` called `age` for every plaintext file on every push, and age output is salted — so every `encrypted/**/*.age` blob changed even when no session had changed. git therefore stored a full-tree snapshot on each push (reported: 209 MB / 294 files, 15 pushes ≈ 2.1 GB) and the default 120 s command timeout was reached. The ciphertext tree now carries `encrypted/.enc-manifest.json` (`{version: 1, entries: {<plaintext rel>: <sha256>}}`): each plaintext file is hashed (streamed, never buffered whole) and its existing ciphertext is reused whenever the hash is unchanged and the ciphertext file still exists, so `age` only runs for new and changed files. The stale-ciphertext sweep is unchanged and now treats the manifest as expected — a deleted plaintext still loses its `.age`, unknown files are still pruned — and the manifest itself is written atomically (temp file + rename), only when its bytes actually change, with entries sorted by plaintext path. A missing, corrupt, oversized (>16 MiB) or unknown-version manifest — first bootstrap, or an upgrade from a client that does not know the format — degrades to exactly one full re-encryption and rebuilds it; a legacy client that prunes the manifest as a foreign file in the ciphertext tree triggers the same single rebuild and never corrupts data. The manifest contains only paths already visible as `.age` filenames plus plaintext hashes (no session bytes), which is now documented in the five READMEs' threat model. Regression tests (`test/encrypt-incremental.test.mjs`, fake age runner — no system `age` needed) assert zero encryption calls on an unchanged push, one call per changed file, stale cleanup, manifest-loss/corruption/version rebuilds, legacy-tree upgrade, truncated-ciphertext repair, and an end-to-end real-git push sequence; a volume test over a 1,000-file tree pins 1,000 calls on bootstrap and 0 on the next unchanged push (0.3.15: 1,000 on every push).
+
 ## [0.3.15] - 2026-12-13
 
 ### Added
