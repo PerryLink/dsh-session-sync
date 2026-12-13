@@ -134,6 +134,12 @@ export interface Config {
    * 仍然被完整备份（sync up 从不按状态过滤），只是不导入到本机。
    */
   importMode?: 'all' | 'non-archived'
+  /**
+   * fork 保留窗口（天；默认 0 = 关闭）。> 0 时每次推送前删除超过窗口的
+   * **已提交** fork 文件；未提交的 fork 永远留给人工。删除的字节留在镜像
+   * 历史里。sync up 仍然全量备份每个会话。
+   */
+  forkRetentionDays?: number
   /** git 子进程终止宽限（ms；默认 10000）。 */
   graceMs?: number
   /** 单条 git 命令超时（ms；默认 120000）。 */
@@ -195,6 +201,8 @@ export interface StatusValue {
   importMode?: string
   /** 合并后标记为归档的会话数（本机集合 + 各设备清单）。 */
   archivedFlagged?: number
+  /** fork 保留窗口（天）；0 表示自动清理关闭。 */
+  forkRetentionDays?: number
   warnings?: string[]
 }
 
@@ -240,6 +248,33 @@ export interface PushValue {
   remote?: string
   skippedSymlinks?: number
   skippedSymlinkPaths?: string[]
+  /** 本次推送前由保留策略自动清理的 fork 文件数。 */
+  forkPruned?: number
   error?: string
   warnings?: string[]
+}
+
+/** sync_prune 工具规范结果。 */
+export interface PruneValue {
+  ok: boolean
+  /** false = 预演（默认）；true = 已删除并提交。 */
+  apply?: boolean
+  /** 本次使用的年龄窗口（天）。 */
+  olderThanDays?: number
+  /** 镜像里的 fork 文件总数。 */
+  total?: number
+  /** 符合窗口且已提交、将被/已被删除的路径。 */
+  candidates?: string[]
+  /** 超过窗口但从未提交，因此原样保留的路径。 */
+  uncommitted?: string[]
+  /** 未超过窗口、保留的路径。 */
+  tooNew?: string[]
+  bytes?: number
+  /** 删除前的 HEAD：恢复点。 */
+  head?: string
+  deleted?: number
+  failed?: string[]
+  /** apply 时删后提交的提交 sha。 */
+  committed?: string
+  error?: string
 }

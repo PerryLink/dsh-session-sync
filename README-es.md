@@ -166,6 +166,7 @@ Claves más usadas:
 | `cwdMap` | `[]` | Proyección de cwd en la restauración `[{from, to}]` (gana el prefijo más largo; los cwd multiplataforma sin coincidencia quedan en solo lectura bajo `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Sigue enlaces simbólicos cuyo realpath permanece dentro de `sessionRoot` (diagnóstico para Android/proot) |
 | `importMode` | `all` | Filtro de importación en el pull: `all` importa todas las sesiones del espejo; `non-archived` omite las marcadas como archivadas (la subida siempre es completa; al desmarcar se reimporta la lista completa) |
+| `forkRetentionDays` | `0` | Ventana de retención de forks en días: `0` (por defecto) conserva todos; `N` purga en cada push los forks ya confirmados con más de `N` días (`30` es la política mensual). Los forks sin confirmar nunca se tocan; los bytes permanecen en el historial del espejo |
 | `confirmVia` | `auto` | Canal de confirmación: `auto` (primero userQuestions, luego approval), `userQuestions`, `approval` |
 
 <details>
@@ -190,6 +191,7 @@ Claves más usadas:
 | `cwdMap` | `[]` | Proyección de cwd en la restauración `[{from, to}]` (gana el prefijo más largo; los cwd multiplataforma sin coincidencia quedan en solo lectura bajo `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Sigue enlaces simbólicos cuyo realpath permanece dentro de `sessionRoot` (diagnóstico para Android/proot) |
 | `importMode` | `all` | Filtro de importación en el pull: `all` importa todas las sesiones del espejo; `non-archived` omite las marcadas como archivadas (la subida siempre es completa; al desmarcar se reimporta la lista completa) |
+| `forkRetentionDays` | `0` | Ventana de retención de forks en días: `0` (por defecto) conserva todos; `N` purga en cada push los forks ya confirmados con más de `N` días (`30` es la política mensual). Los forks sin confirmar nunca se tocan; los bytes permanecen en el historial del espejo |
 | `confirmVia` | `auto` | Canal de confirmación: `auto` (primero userQuestions, luego approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Margen de gracia para matar git (ms) |
 | `commandTimeoutMs` | `120000` | Timeout por comando (ms) |

@@ -166,6 +166,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `cwdMap` | `[]` | पुनर्स्थापन के समय cwd प्रोजेक्शन `[{from, to}]` (सबसे लंबा प्रीफ़िक्स जीतता है; बिना मेल वाले क्रॉस-प्लेटफ़ॉर्म cwd `<sessionRoot>/--unmapped--` के नीचे केवल-पढ़ने योग्य रहते हैं) |
 | `followSessionSymlinks` | `false` | उन सिम्बोलिक लिंक का पालन करें जिनका realpath `sessionRoot` के भीतर ही रहता है (Android/proot निदान) |
 | `importMode` | `all` | Pull-पक्ष आयात फ़िल्टर: `all` मिरर के सभी सत्र आयात करता है; `non-archived` आर्काइव चिह्नित सत्र छोड़ता है (ऊपर की ओर सिंक सदैव पूर्ण; अनचेक करने पर पूरी सूची फिर आ जाती है) |
+| `forkRetentionDays` | `0` | fork रिटेंशन विंडो (दिनों में): `0` (डिफ़ॉल्ट) सभी fork रखता है; `N` का अर्थ है प्रत्येक push से पहले `N` दिन से पुराने कमिट किए गए fork साफ़ करना (`30` = मासिक नीति)। बिना कमिट किए fork कभी नहीं छुए जाते; बाइट्स मिरर इतिहास में रहते हैं |
 | `confirmVia` | `auto` | पुष्टि चैनल: `auto` (पहले userQuestions, फिर approval), `userQuestions`, `approval` |
 
 <details>
@@ -190,6 +191,7 @@ sync: cancelled: approval requires an open turn; /sync commands run between turn
 | `cwdMap` | `[]` | पुनर्स्थापन के समय cwd प्रोजेक्शन `[{from, to}]` (सबसे लंबा प्रीफ़िक्स जीतता है; बिना मेल वाले क्रॉस-प्लेटफ़ॉर्म cwd `<sessionRoot>/--unmapped--` के नीचे केवल-पढ़ने योग्य रहते हैं) |
 | `followSessionSymlinks` | `false` | उन सिम्बोलिक लिंक का पालन करें जिनका realpath `sessionRoot` के भीतर ही रहता है (Android/proot निदान) |
 | `importMode` | `all` | Pull-पक्ष आयात फ़िल्टर: `all` मिरर के सभी सत्र आयात करता है; `non-archived` आर्काइव चिह्नित सत्र छोड़ता है (ऊपर की ओर सिंक सदैव पूर्ण; अनचेक करने पर पूरी सूची फिर आ जाती है) |
+| `forkRetentionDays` | `0` | fork रिटेंशन विंडो (दिनों में): `0` (डिफ़ॉल्ट) सभी fork रखता है; `N` का अर्थ है प्रत्येक push से पहले `N` दिन से पुराने कमिट किए गए fork साफ़ करना (`30` = मासिक नीति)। बिना कमिट किए fork कभी नहीं छुए जाते; बाइट्स मिरर इतिहास में रहते हैं |
 | `confirmVia` | `auto` | पुष्टि चैनल: `auto` (पहले userQuestions, फिर approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | git को समाप्त करने की छूट अवधि (ms) |
 | `commandTimeoutMs` | `120000` | प्रति-कमांड timeout (ms) |

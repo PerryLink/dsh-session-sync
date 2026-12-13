@@ -165,6 +165,7 @@ Most-used keys:
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
 | `importMode` | `all` | Pull-side import filter: `all` imports every mirror session; `non-archived` skips sessions flagged archived (sync up is always complete; unchecking re-imports the full list) |
+| `forkRetentionDays` | `0` | Fork retention window in days: `0` (default) keeps every fork; `N` prunes committed forks older than `N` days on each push (`30` is the monthly policy). Uncommitted forks are never touched; the bytes stay in the mirror history |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 
 <details>
@@ -189,6 +190,7 @@ Most-used keys:
 | `cwdMap` | `[]` | Restore-time cwd projection `[{from, to}]` (longest prefix wins; unmatched cross-platform cwds go read-only under `<sessionRoot>/--unmapped--`) |
 | `followSessionSymlinks` | `false` | Follow symbolic links whose realpath stays inside `sessionRoot` (Android/proot diagnostics) |
 | `importMode` | `all` | Pull-side import filter: `all` imports every mirror session; `non-archived` skips sessions flagged archived (sync up is always complete; unchecking re-imports the full list) |
+| `forkRetentionDays` | `0` | Fork retention window in days: `0` (default) keeps every fork; `N` prunes committed forks older than `N` days on each push (`30` is the monthly policy). Uncommitted forks are never touched; the bytes stay in the mirror history |
 | `confirmVia` | `auto` | Confirmation channel: `auto` (userQuestions first, then approval), `userQuestions`, `approval` |
 | `graceMs` | `10000` | Grace period for git kills (ms) |
 | `commandTimeoutMs` | `120000` | Per-command timeout (ms) |
