@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.3.13] - 2026-12-13
+
+### Changed
+
+- README language filenames switched from `README.<lang>.md` to `README-<lang>.md` so the npm package page selects `README.md` (npm takes the alphabetically last `README*` file). Five-language switch links, `package.json#files`, and packaging checks were updated accordingly. No code/API change.
+
 ## [0.3.12] - 2026-12-13
 
 ### Fixed
