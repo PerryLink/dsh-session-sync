@@ -200,3 +200,76 @@ test('a live projected session keeps its local copy and projection entry (#35)',
   assert.equal(released.cwdMapped, 1)
   assert.deepEqual(seqsOf(await fs.readFile(localPath)), [0, 1, 2])
 })
+
+// 导入过滤（importMode: non-archived）走同一条 restore 路径：归档会话不导入，
+// 但已导入的本地副本与投影条目必须保留——过滤只管"导入哪些"，不替用户清理。
+// 探针失败按"未归档"处理（fail-open）：归档状态是导入策略，不是安全边界。
+
+test('an archived projected session is not imported on a cold restore', async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const sessionRoot = path.join(root, 'sessions')
+  const repoDir = path.join(root, 'repo')
+  const mirrorRoot = path.join(repoDir, 'sessions')
+  const localRoot = path.join(root, 'local')
+  await fs.mkdir(path.join(repoDir, '.git'), { recursive: true })
+  const cwdMap = normalizeCwdMap([{ from: FOREIGN_PREFIX, to: localRoot }])
+  const canonicalRel = `${projectKey(FOREIGN_CWD)}/${SESSION_ID}/session.v4.jsonl`
+  const projectedRel = `${projectKey(path.join(localRoot, 'proj'))}/${SESSION_ID}/session.v4.jsonl`
+
+  await writeFileAt(mirrorRoot, canonicalRel, sessionLog(FOREIGN_CWD, [0, 1]))
+  const result = await restoreSessionRoot({
+    repoDir,
+    mirrorRoot,
+    sessionRoot,
+    cwdMap,
+    isSessionArchived: sessionId => sessionId === SESSION_ID,
+  })
+  assert.equal(result.archivedSkipped, 1)
+  assert.equal(result.restored, 0)
+  await assert.rejects(fs.readFile(path.join(sessionRoot, ...projectedRel.split('/'))), { code: 'ENOENT' })
+})
+
+test('an already-imported archived session keeps its copy and imports again once unarchived', async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const sessionRoot = path.join(root, 'sessions')
+  const repoDir = path.join(root, 'repo')
+  const mirrorRoot = path.join(repoDir, 'sessions')
+  const localRoot = path.join(root, 'local')
+  await fs.mkdir(path.join(repoDir, '.git'), { recursive: true })
+  const cwdMap = normalizeCwdMap([{ from: FOREIGN_PREFIX, to: localRoot }])
+  const canonicalRel = `${projectKey(FOREIGN_CWD)}/${SESSION_ID}/session.v4.jsonl`
+  const projectedRel = `${projectKey(path.join(localRoot, 'proj'))}/${SESSION_ID}/session.v4.jsonl`
+
+  // 先正常导入一次。
+  await writeFileAt(mirrorRoot, canonicalRel, sessionLog(FOREIGN_CWD, [0, 1]))
+  const first = await restoreSessionRoot({ repoDir, mirrorRoot, sessionRoot, cwdMap })
+  assert.equal(first.cwdMapped, 1)
+  const localPath = path.join(sessionRoot, ...projectedRel.split('/'))
+  const before = await fs.readFile(localPath)
+
+  // 远端追加了一条；该会话此刻被标记归档：不更新、不删除，投影条目保留。
+  await writeFileAt(mirrorRoot, canonicalRel, sessionLog(FOREIGN_CWD, [0, 1, 2]))
+  const archived = await restoreSessionRoot({
+    repoDir,
+    mirrorRoot,
+    sessionRoot,
+    cwdMap,
+    isSessionArchived: sessionId => sessionId === SESSION_ID,
+  })
+  assert.equal(archived.archivedSkipped, 1)
+  assert.equal(archived.restored, 0)
+  assert.deepEqual(await fs.readFile(localPath), before, 'the existing copy must not be updated or deleted')
+  const projection = JSON.parse(await fs.readFile(path.join(repoDir, '.git', 'dsh-session-sync-projection.json'), 'utf8'))
+  assert.ok(
+    projection.entries.some(entry => entry.projectedRel === projectedRel),
+    'the projection entry survives, so the stale-projection cleanup never deletes an imported copy',
+  )
+
+  // 取消归档后恢复：投影位置收到追加的字节。
+  const unarchived = await restoreSessionRoot({ repoDir, mirrorRoot, sessionRoot, cwdMap })
+  assert.equal(unarchived.archivedSkipped, 0)
+  assert.equal(unarchived.restored, 1)
+  assert.deepEqual(seqsOf(await fs.readFile(localPath)), [0, 1, 2])
+})
