@@ -188,6 +188,7 @@ export interface PullValue {
   diverged?: number
   forks?: string[]
   head?: string
+  /** 本次写回本机会话库的镜像文件数；远端没有新提交的空闲 pull 也会恢复（#36）。 */
   restored?: number
   cwdMapped?: number
   cwdUnmapped?: number

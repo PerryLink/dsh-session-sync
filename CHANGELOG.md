@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **An idle pull now restores sessions that exist only in the mirror (#36).** `pull()` ran `pruneRestoredSessions()`/`restoreSessionRoot()` only after a merge, while all five "nothing to merge" early returns in `#pullInternal()` came before them — so a device whose session store was missing files already present in the mirror stayed that way forever (issue #36: six sessions existed only in the mirror, and every periodic pull answered `pulled: false` without adding them to the host list). Restore/prune are now pull's post-step on every return path: they run even when the remote has no new commits, and both branches carry `restored` / `cwdMapped` / `cwdUnmapped` / `liveSkipped` / `keptLive` / `warnings` (`pulled: false` with `restored > 0` when the mirror fills in missing sessions). The step stays idempotent — identical bytes are not rewritten — and keeps the `isSessionLive` guard, so a session held by the host is neither written nor deleted; a deferred prune (a pulled deletion kept because the session was live) is completed by a later idle pull as well. `renderPull()` now reports restores on an otherwise up-to-date pull instead of printing only "already up to date". Regression tests: `test/idle-restore.test.mjs`.
+
 ## [0.3.11] - 2026-12-12
 
 - Compatibility: verify against DeepSeek Harness 0.3.0-rc.1 and refresh the five-language README verification stamps; declared ranges are aligned to 0.3.0-rc.1 (engines.dsh/peers only gain >=0.3.0-0 <0.4.0-0 where the previous range did not already admit it).

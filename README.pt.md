@@ -115,7 +115,7 @@ $DSH_HOME/sessions ──espelho──▶ commit ──push──▶ [sessions] 
 | `/sync status` | ✅ | — | Branch, remoto higienizado, à frente/atrás, arquivos sujos, arquivos fork, último pull/push |
 | `/sync diff` | ✅ | — | Alterações não commitadas + estatística `HEAD..remote` (somente leitura) |
 | `/sync log` | ✅ | — | Últimos commits do repositório de sincronização |
-| `/sync pull` | | ✅ | Fetch + merge com semântica de manter ambos; o local é mantido, o remoto é preservado como forks |
+| `/sync pull` | | ✅ | Fetch + merge com semântica de manter ambos (o local é mantido, o remoto é preservado como forks); também restaura as sessões do espelho que faltam neste dispositivo, mesmo quando o remoto não tem nada novo para mesclar |
 | `/sync push` | | ✅ | Espelho + commit + push; nunca força push, reconcilia e tenta de novo uma vez em caso de rejeição |
 | `sync_status` | ✅ | — | Os mesmos fatos de `/sync status` para o modelo |
 | `sync_pull` | | ✅ | Pull invocável pelo modelo |

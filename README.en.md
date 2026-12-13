@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Current version `0.3.11`.
+Current version `0.3.12`.
 
 **Mirror your session store into a git repository you control — sync across devices, keep both sides on conflict, never lose a turn.**
 
@@ -110,7 +110,7 @@ $DSH_HOME/sessions ──mirror──▶ commit ──push──▶ [sessions] �
 | `/sync status` | ✅ | — | Branch, sanitized remote, ahead/behind, dirty files, fork files, last pull/push |
 | `/sync diff` | ✅ | — | Uncommitted changes + `HEAD..remote` stat (read-only) |
 | `/sync log` | ✅ | — | Last commits in the sync repository |
-| `/sync pull` | | ✅ | Fetch + merge with keep-both semantics; local kept, remote preserved as forks |
+| `/sync pull` | | ✅ | Fetch + merge with keep-both semantics (local kept, remote preserved as forks); also restores mirrored sessions this device is missing, even when the remote has nothing new to merge |
 | `/sync push` | | ✅ | Mirror + commit + push; never force-pushes, reconciles and retries once on rejection |
 | `sync_status` | ✅ | — | Same facts as `/sync status` for the model |
 | `sync_pull` | | ✅ | Model-callable pull |
