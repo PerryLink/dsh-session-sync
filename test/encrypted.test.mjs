@@ -9,7 +9,7 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { GitBackend } from '../lib/git.mjs'
-import { EncryptedBackend, mergeTrees, encryptTree, decryptTree } from '../lib/encrypted.mjs'
+import { EncryptedBackend, assertSafeTreeRel, mergeTrees, encryptTree, decryptTree } from '../lib/encrypted.mjs'
 
 const HEADER = 'AGE-MOCK:'
 
@@ -139,6 +139,14 @@ test('mergeTrees keeps ours + forks theirs on append-both and adopts theirs-only
   assert.equal(merged.get(forkRel).toString(), 'line1\ntheirs\n', 'remote version preserved as fork file')
 })
 
+test('assertSafeTreeRel rejects traversal/absolute paths from a remote git tree', () => {
+  assert.doesNotThrow(() => assertSafeTreeRel('s1/log.jsonl'))
+  assert.doesNotThrow(() => assertSafeTreeRel('s1/a..b'))
+  for (const bad of ['', '/abs', 'C:/x', '../evil', 's1/../../evil', 's1//log', 's1\\..\\evil', 's1/./log']) {
+    assert.throws(() => assertSafeTreeRel(bad), /unsafe tree path/, bad)
+  }
+})
+
 test('mergeTrees handles remote deletions without ever storing undefined', () => {
   const base = new Map([
     ['a/gone.jsonl', Buffer.from('line1\n')],
@@ -228,6 +236,60 @@ test('encrypted end-to-end: push, pull, append-both fork over real git', { skip:
   assert.equal(await readWorktree(b.repoDir, 'sessions/s1/log.jsonl'), 'line1\nB-more\n')
   assert.equal(await readWorktree(b.repoDir, pull4.forks[0]), 'line1\nA-more\n')
   assert.ok(eventsB.forks.includes(pull4.forks[0]))
+})
+
+test('encrypted end-to-end: pull restores into sessionRoot and the pulled device can push after pull', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-session-sync-enc-restore-'))
+  t.after(() => removeTree(root))
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', remotePath], { stdio: 'ignore' })
+
+  const eventsA = { meta: [], errors: [], forks: [] }
+  const eventsB = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, eventsA)
+  const b = await setupDevice(root, 'B', 'bbbbbbbb', remotePath, eventsB)
+
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\n')
+  const push1 = await a.backend.push()
+  assert.equal(push1.ok, true, `A push failed: ${push1.error}`)
+
+  const pull2 = await b.backend.pull()
+  assert.equal(pull2.ok, true, `B pull failed: ${pull2.error}`)
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 's1', 'log.jsonl'), 'utf8'), 'line1\n', 'pulled session is restored into the real session store')
+
+  // 关键回归：B 在 pull 之后必须还能 fast-forward 推回远端。
+  await writeSession(b.sessionRoot, 's1/log.jsonl', 'line1\nB-more\n')
+  const push3 = await b.backend.push()
+  assert.equal(push3.ok, true, `B push after pull failed: ${push3.error}`)
+
+  const pull4 = await a.backend.pull()
+  assert.equal(pull4.ok, true, `A pull failed: ${pull4.error}`)
+  assert.equal(await fs.readFile(path.join(a.sessionRoot, 's1', 'log.jsonl'), 'utf8'), 'line1\nB-more\n')
+})
+
+test('encrypted end-to-end: push rejected after remote moved reconciles via a real merge and retries', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-session-sync-enc-retry-'))
+  t.after(() => removeTree(root))
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', remotePath], { stdio: 'ignore' })
+
+  const eventsA = { meta: [], errors: [], forks: [] }
+  const eventsB = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, eventsA)
+  const b = await setupDevice(root, 'B', 'bbbbbbbb', remotePath, eventsB)
+
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\n')
+  assert.equal((await a.backend.push()).ok, true)
+
+  await writeSession(b.sessionRoot, 's2/log.jsonl', 'B-file\n')
+  const pushB = await b.backend.push()
+  assert.equal(pushB.ok, true, `B push after rejection should retry and succeed: ${pushB.error}`)
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 's1', 'log.jsonl'), 'utf8'), 'line1\n')
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 's2', 'log.jsonl'), 'utf8'), 'B-file\n')
+
+  const pullA = await a.backend.pull()
+  assert.equal(pullA.ok, true, `A pull failed: ${pullA.error}`)
+  assert.equal(await fs.readFile(path.join(a.sessionRoot, 's2', 'log.jsonl'), 'utf8'), 'B-file\n')
 })
 
 /** 测试专用真实 git runner（生产路径是 ctx.subprocess，lib 契约一致）。 */
