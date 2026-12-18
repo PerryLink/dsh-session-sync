@@ -7,13 +7,13 @@
 
 # dsh-session-sync
 
-当前版本 `0.3.19`。
+当前版本 `0.3.20`。
 
 **把会话存储镜像成你自己控制的 git 仓库——跨设备同步，冲突两边都留，绝不丢一轮。**
 
 面向 DeepSeek Harness 的纯主机端同步插件：会话文件按不透明字节复制，append-only 三方合并，远端由你选（默认明文 git，可选 age 加密），无云服务、无第三方存储。
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -336,7 +336,7 @@ cwdMap:
 
 | 项目 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12 已核验）。`engines.dsh` = `>=0.2.0-0 <0.4.0-0 \|\| >=0.2.3-0 <0.3.0-0`；npm dev/test 钉号 `0.3.0-rc.1`，peer 范围见 `package.json`。冲突 fork 通知携带插件自有的 producer-owned 消息 source kind——宿主已退役共享的 `plugin` kind，读回时一律拒收。 |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 已核验）。`engines.dsh` = `>=0.2.0-0 <0.4.0-0 \|\| >=0.2.3-0 <0.3.0-0`；npm dev/test 钉号 `0.3.0-rc.4`，peer 范围见 `package.json`。冲突 fork 通知携带插件自有的 producer-owned 消息 source kind——宿主已退役共享的 `plugin` kind，读回时一律拒收。 |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | 平台 | 任何能运行 `git` 和 DSH 的环境（基于 git 镜像；无平台特定代码） |
 | 模型 | 纯文本模型即可完整支持；无需视觉或额外模型能力 |
