@@ -8,7 +8,7 @@
 # dsh-base must compose the storage stack itself; until it does, the plugin
 # row stays pending (waiting for service: storageDomain).
 - insert:
-    - id: session-sync
+    - id: perrylink-session-sync
       name: dsh-session-sync
       config:
         enabled: true

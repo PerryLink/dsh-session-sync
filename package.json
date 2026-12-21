@@ -152,7 +152,7 @@
     "@deepseek-ai/dsh-user-approval": "0.3.0-rc.4",
     "@deepseek-ai/dsh-user-questions": "0.3.0-rc.4",
     "@deepseek-ai/schemastery": "3.20.1",
-    "@types/node": "^22.19.0",
+    "@types/node": "^24.0.0",
     "oxlint": "0.18.1",
     "typescript": "^5.9.0",
     "@deepseek-ai/dsh-working-directory": "0.3.0-rc.4",
@@ -183,8 +183,8 @@
     "cross-device"
   ],
   "engines": {
-    "node": "^22.19.0 || >=24.9.0",
-    "dsh": ">=0.2.0-0 <0.4.0-0 || >=0.2.3-0 <0.3.0-0"
+    "node": ">=24.9.0 <25",
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
   },
   "packageManager": "pnpm@11.7.0",
   "publishConfig": {
