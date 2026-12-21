@@ -7,7 +7,7 @@
 
 # dsh-session-sync
 
-Versión actual `0.3.21`.
+Versión actual `0.3.22`.
 
 **Convierte tu almacén de sesiones en un repositorio git que tú controlas: sincroniza entre dispositivos, conserva ambos lados ante cualquier conflicto y no pierdas nunca un turno.**
 
