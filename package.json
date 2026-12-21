@@ -14,6 +14,7 @@
   "type": "module",
   "main": "./index.mjs",
   "types": "./types.d.ts",
+  "icon": "./icon.svg",
   "exports": {
     ".": {
       "types": "./types.d.ts",
@@ -52,7 +53,11 @@
       "network:egress",
       "subprocess"
     ],
-    "labels": []
+    "labels": [
+      "sync",
+      "git",
+      "sessions"
+    ]
   },
   "dshWorkshop": {
     "schema": "omdsh-workshop-package/v1",
