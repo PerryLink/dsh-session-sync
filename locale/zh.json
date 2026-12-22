@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "会话同步",
-    "description": "把会话存储镜像成你自己控制的 git 仓库——跨设备同步，冲突两边都留，绝不丢一轮。"
+    "description": "将 DeepSeek Harness 会话存储镜像到自有 git 仓库，支持跨设备同步、append-only 三方合并与双端分叉保留及可选 age 加密。",
+    "detail": "README.md"
   }
 }

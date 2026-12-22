@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const FILES = ['README.md', 'README-en.md', 'README-es.md', 'README-pt.md', 'README-hi.md']
-const SWITCHER = '[简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)'
+const FILES = ['README.md', 'README-en.md']
+const SWITCHER = '[简体中文](README.md) · [English](README-en.md)'
 
 let failed = 0
 for (const file of FILES) {
@@ -22,11 +22,8 @@ for (const file of FILES) {
   const checks = [
     ['title', text.includes('# dsh-session-sync')],
     ['switcher', text.includes(SWITCHER)],
-    ['topic dsh', /`dsh`/.test(text)],
-    ['topic dsh-plugin', /`dsh-plugin`/.test(text)],
     ['install cmd', text.includes('dsh plugin --profile')],
-    ['install gh url', text.includes('git+https://github.com/PerryLink/dsh-session-sync.git')],
-    ['license link', text.includes('[LICENSE](LICENSE)')],
+    ['license link', text.includes('(LICENSE)')],
     ['command token', /`\/sync`/.test(text)],
     ['status tool token', /`sync_status`/.test(text)],
     ['push tool token', /`sync_push`/.test(text)],

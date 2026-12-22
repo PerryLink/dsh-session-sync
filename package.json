@@ -14,7 +14,7 @@
   "type": "module",
   "main": "./index.mjs",
   "types": "./types.d.ts",
-  "icon": "icon.svg",
+  "icon": "./icon.svg",
   "exports": {
     ".": {
       "types": "./types.d.ts",
@@ -40,6 +40,7 @@
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "PRIVACY.md",
+    "docs/*.md",
     "docs/assets/*",
     "icon.svg",
     "locale/*.json"
@@ -176,16 +177,14 @@
     "check:readmes": "node scripts/verify-readmes.mjs"
   },
   "keywords": [
-    "dsh",
     "dsh-plugin",
     "deepseek-harness",
-    "deepseek",
     "cordis",
     "session-sync",
-    "session",
     "git",
     "sync",
-    "cross-device"
+    "cross-device",
+    "age"
   ],
   "engines": {
     "node": ">=24.9.0 <25",
