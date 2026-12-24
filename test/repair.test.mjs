@@ -202,6 +202,35 @@ test('repairGroups uses the host API, skips cwd-less sessions, and is idempotent
   }
 })
 
+test('repairGroups recognizes DSH 0.4.0 multi-folder workspace paths[] without duplicating', async () => {
+  const dirA = await fs.mkdtemp(path.join(os.tmpdir(), 'repair-multi-a-'))
+  const dirB = await fs.mkdtemp(path.join(os.tmpdir(), 'repair-multi-b-'))
+  const realA = await fs.realpath(dirA)
+  const realB = await fs.realpath(dirB)
+  const f = await fixture([
+    { id: 'm1', header: { type: 'session', version: 4, id: 'm1', createdAt: 1000, cwd: dirB, isSeeded: false }, events: [] },
+  ])
+  let createCalled = 0
+  const registry = {
+    list: () => [{ paths: [realA, realB], sessionIds: [] }],
+    create: async () => {
+      createCalled += 1
+      throw new Error('should not create duplicate workspace for secondary multi-folder root')
+    },
+  }
+  const ctx = { get: (name) => name === 'workspaceRegistry' ? registry : undefined }
+  try {
+    const stats = await repairGroups({ sessionRoot: f.sessionRoot, ctx, logger: logger() })
+    assert.equal(stats.supported, true)
+    assert.equal(stats.created, 0)
+    assert.equal(createCalled, 0)
+  } finally {
+    await fs.rm(f.root, { recursive: true, force: true })
+    await fs.rm(dirA, { recursive: true, force: true })
+    await fs.rm(dirB, { recursive: true, force: true })
+  }
+})
+
 test('repairGroups degrades cleanly when no registry is exposed', async () => {
   const f = await fixture([{
     id: 'g3',
