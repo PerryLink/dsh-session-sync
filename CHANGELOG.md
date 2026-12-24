@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Changed
+
+- feat(compat): index DSH 0.4.0 multi-folder workspace paths[] in repairGroups
+
 ## [0.3.23] - 2026-12-23
 
 - Maintenance release: sync the latest repository state, metadata and documentation.
