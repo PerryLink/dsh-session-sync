@@ -76,7 +76,33 @@ function stubLogger() {
   return { debug() {}, info() {}, warn() {}, error() {} }
 }
 
-test('encrypted backend degrades to plaintext with a warning when age is absent', async () => {
+test('encrypted backend fails closed when age is absent by default and refuses plaintext push', async () => {
+  const backend = new EncryptedBackend({
+    git: {},
+    sessionRoot: '/tmp/sessions',
+    repoDir: '/tmp/repo',
+    remote: 'https://example.invalid/repo.git',
+    branch: 'main',
+    deviceId: 'aaaaaaaa',
+    reportMeta() {},
+    reportError() {},
+    onForks() {},
+    logger: stubLogger(),
+    run: makeAgeRunner({ present: false }),
+    ageBin: 'age',
+    ageRecipient: 'age1mock',
+    ageIdentity: 'identity.txt',
+    timeoutMs: 5000,
+  })
+  const selection = await backend.probeMode()
+  assert.equal(selection.mode, 'blocked')
+  assert.ok(selection.warnings.some(w => /age binary not found/u.test(w)))
+  const pushed = await backend.push()
+  assert.equal(pushed.ok, false)
+  assert.match(pushed.error, /refused plaintext fallback/u)
+})
+
+test('encrypted backend degrades to plaintext with a warning only when allowPlaintextFallback is true', async () => {
   const backend = new EncryptedBackend({
     git: {},
     sessionRoot: '/tmp/sessions',
@@ -92,6 +118,7 @@ test('encrypted backend degrades to plaintext with a warning when age is absent'
     ageBin: 'age',
     ageRecipient: 'age1mock',
     ageIdentity: 'identity.txt',
+    allowPlaintextFallback: true,
     timeoutMs: 5000,
   })
   const selection = await backend.probeMode()

@@ -159,6 +159,7 @@ export const Config = Schema.object({
   ageBin: Schema.string().default(DEFAULTS.AGE_BIN),
   ageRecipient: Schema.string().default(DEFAULTS.AGE_RECIPIENT),
   ageIdentity: Schema.string().default(DEFAULTS.AGE_IDENTITY),
+  allowPlaintextFallback: Schema.boolean().default(DEFAULTS.ALLOW_PLAINTEXT_FALLBACK),
   autoPullOnStart: Schema.boolean().default(DEFAULTS.AUTO_PULL_ON_START),
   autoPushOnTurnEnd: Schema.boolean().default(DEFAULTS.AUTO_PUSH_ON_TURN_END),
   durabilityTimeoutMs: Schema.number().default(DEFAULTS.DURABILITY_TIMEOUT_MS),
@@ -198,6 +199,7 @@ export function resolveConfig(config = {}) {
     ageBin: config.ageBin ?? DEFAULTS.AGE_BIN,
     ageRecipient: config.ageRecipient ?? DEFAULTS.AGE_RECIPIENT,
     ageIdentity: config.ageIdentity ?? DEFAULTS.AGE_IDENTITY,
+    allowPlaintextFallback: config.allowPlaintextFallback ?? DEFAULTS.ALLOW_PLAINTEXT_FALLBACK,
     autoPullOnStart: config.autoPullOnStart ?? DEFAULTS.AUTO_PULL_ON_START,
     autoPushOnTurnEnd: config.autoPushOnTurnEnd ?? DEFAULTS.AUTO_PUSH_ON_TURN_END,
     durabilityTimeoutMs: config.durabilityTimeoutMs ?? DEFAULTS.DURABILITY_TIMEOUT_MS,
@@ -937,6 +939,7 @@ export function apply(ctx, config = {}) {
         ageBin: resolved.ageBin,
         ageRecipient: resolved.ageRecipient,
         ageIdentity: resolved.ageIdentity,
+        allowPlaintextFallback: resolved.allowPlaintextFallback,
         timeoutMs: resolved.commandTimeoutMs,
       })
     : new SyncEngine(engineDeps)
