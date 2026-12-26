@@ -42,20 +42,23 @@ test('selectEncryptionMode: git backend is plaintext with no warnings', () => {
   })
 })
 
-test('selectEncryptionMode: encrypted backend requires age + recipient + identity', () => {
+test('selectEncryptionMode: encrypted backend fails closed by default and degrades only when opted in', () => {
   assert.deepEqual(selectEncryptionMode({ backend: 'encrypted', ageAvailable: true, ageRecipient: 'age1...', ageIdentity: '/k/age.txt' }), {
     mode: 'encrypted',
     warnings: [],
   })
   const noAge = selectEncryptionMode({ backend: 'encrypted', ageAvailable: false, ageRecipient: 'r', ageIdentity: 'i' })
-  assert.equal(noAge.mode, 'plaintext')
+  assert.equal(noAge.mode, 'blocked')
   assert.ok(noAge.warnings.some(w => /age binary not found/u.test(w)))
   const noRecipient = selectEncryptionMode({ backend: 'encrypted', ageAvailable: true, ageRecipient: '', ageIdentity: 'i' })
-  assert.equal(noRecipient.mode, 'plaintext')
+  assert.equal(noRecipient.mode, 'blocked')
   assert.ok(noRecipient.warnings.some(w => /ageRecipient is empty/u.test(w)))
   const noIdentity = selectEncryptionMode({ backend: 'encrypted', ageAvailable: true, ageRecipient: 'r', ageIdentity: ' ' })
-  assert.equal(noIdentity.mode, 'plaintext')
+  assert.equal(noIdentity.mode, 'blocked')
   assert.ok(noIdentity.warnings.some(w => /ageIdentity is empty/u.test(w)))
+  const optedIn = selectEncryptionMode({ backend: 'encrypted', ageAvailable: false, ageRecipient: 'r', ageIdentity: 'i', allowPlaintextFallback: true })
+  assert.equal(optedIn.mode, 'plaintext')
+  assert.ok(optedIn.warnings.some(w => /age binary not found/u.test(w)))
 })
 
 test('detectAge returns the binary path on success and null otherwise', async () => {

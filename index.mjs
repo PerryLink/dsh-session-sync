@@ -128,6 +128,7 @@ export function probeIgnorableAppend(sessionData) {
  * @property {string} [ageBin] age 可执行路径（默认 'age'；backend: encrypted 时探测，缺失降级明文）。
  * @property {string} [ageRecipient] age 收件人（公钥/身份串；空 = 无法加密，降级明文）。
  * @property {string} [ageIdentity] age 身份文件路径（无口令私钥；空 = 无法解密，降级明文）。
+ * @property {boolean} [allowPlaintextFallback] 加密后端在 age 不可用或缺少收件人/身份时是否允许显式降级明文（默认 false：失败关闭；仅显式 true 才降级并告警）。
  * @property {boolean} [autoPullOnStart] 挂载时自动拉取一次（配置即授权，不再确认）。
  * @property {boolean} [autoPushOnTurnEnd] 每个 turn/end 后自动推送（配置即授权）。
  * @property {number} [durabilityTimeoutMs] 自动推送前等该会话落盘的上限 ms（宿主 JSONL 有 200ms 批量写窗；0 = 不等待，超时只记日志并继续）。
@@ -159,6 +160,7 @@ export const Config = Schema.object({
   ageBin: Schema.string().default(DEFAULTS.AGE_BIN),
   ageRecipient: Schema.string().default(DEFAULTS.AGE_RECIPIENT),
   ageIdentity: Schema.string().default(DEFAULTS.AGE_IDENTITY),
+  allowPlaintextFallback: Schema.boolean().default(DEFAULTS.ALLOW_PLAINTEXT_FALLBACK),
   autoPullOnStart: Schema.boolean().default(DEFAULTS.AUTO_PULL_ON_START),
   autoPushOnTurnEnd: Schema.boolean().default(DEFAULTS.AUTO_PUSH_ON_TURN_END),
   durabilityTimeoutMs: Schema.number().default(DEFAULTS.DURABILITY_TIMEOUT_MS),
@@ -198,6 +200,7 @@ export function resolveConfig(config = {}) {
     ageBin: config.ageBin ?? DEFAULTS.AGE_BIN,
     ageRecipient: config.ageRecipient ?? DEFAULTS.AGE_RECIPIENT,
     ageIdentity: config.ageIdentity ?? DEFAULTS.AGE_IDENTITY,
+    allowPlaintextFallback: config.allowPlaintextFallback ?? DEFAULTS.ALLOW_PLAINTEXT_FALLBACK,
     autoPullOnStart: config.autoPullOnStart ?? DEFAULTS.AUTO_PULL_ON_START,
     autoPushOnTurnEnd: config.autoPushOnTurnEnd ?? DEFAULTS.AUTO_PUSH_ON_TURN_END,
     durabilityTimeoutMs: config.durabilityTimeoutMs ?? DEFAULTS.DURABILITY_TIMEOUT_MS,
@@ -937,6 +940,7 @@ export function apply(ctx, config = {}) {
         ageBin: resolved.ageBin,
         ageRecipient: resolved.ageRecipient,
         ageIdentity: resolved.ageIdentity,
+        allowPlaintextFallback: resolved.allowPlaintextFallback,
         timeoutMs: resolved.commandTimeoutMs,
       })
     : new SyncEngine(engineDeps)
