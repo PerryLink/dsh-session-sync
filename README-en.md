@@ -44,6 +44,8 @@ dsh plugin --profile web add dsh-session-sync
 
 3. Restart the profile, run `/sync status` to inspect the mirror state, and use `/sync pull` or `/sync push` when ready.
 
+> **Auth prerequisite**: Because git runs non-interactively with `GIT_TERMINAL_PROMPT=0`, verify that your SSH key (e.g. `ssh -T git@github.com`) or Git Credential Manager works without interactive password prompts before running `/sync pull` or `/sync push`.
+
 ## Core Capabilities
 
 - **Opaque-Byte Mirroring**: Copies session files verbatim without parsing JSONL/zstd internals, staying forward-compatible with harness storage changes at zero model-call overhead.

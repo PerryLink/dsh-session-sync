@@ -26,6 +26,7 @@ import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
 import { Session } from '@deepseek-ai/dsh-session-store'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { formatSetupHintText, toStructuredSetupHint, SETUP_HINT_SCHEMA } from './lib/setup-hint.mjs'
 import {
   BACKENDS,
   COMMAND_NAME,
@@ -463,31 +464,43 @@ export function makeSyncStatusTool(engine, readMeta) {
           archivedFlagged: { type: 'integer' },
           forkRetentionDays: { type: 'integer' },
           warnings: { type: 'array', items: { type: 'string' } },
+          setupHint: SETUP_HINT_SCHEMA,
         },
       },
       render(_args, value) {
-        return [{ type: 'text', text: renderStatus(value) }]
+        const base = renderStatus(value)
+        const hint = value && typeof value === 'object' && 'setupHint' in value && value.setupHint
+          ? `\n${formatSetupHintText(/** @type {any} */ (value.setupHint))}`
+          : ''
+        return [{ type: 'text', text: `${base}${hint}` }]
       },
     },
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const status = await engine.status()
+      /** @type {Record<string, any>} */
+      const out = { ...status }
       try {
         const meta = await readMeta()
         // 只合并有值的键：把 undefined 展开进工具结果会让宿主按
         // “value is not lossless JSON” 拒绝整个 sync_status 结果（#29）。
-        const extra = {}
-        if (meta.lastPullAt !== undefined) extra.lastPullAt = meta.lastPullAt
-        if (meta.lastPushAt !== undefined) extra.lastPushAt = meta.lastPushAt
-        if (meta.lastError !== undefined) extra.lastError = meta.lastError
-        const out = { ...status, ...extra }
-        // 工具结果必须是 lossless JSON：collectStatus 的 head/remoteHead/error
-        // 在空仓库或未配置远端时是 undefined，展开后会让宿主拒绝整个结果。
-        for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key]
-        return out
+        if (meta.lastPullAt !== undefined) out.lastPullAt = meta.lastPullAt
+        if (meta.lastPushAt !== undefined) out.lastPushAt = meta.lastPushAt
+        if (meta.lastError !== undefined) out.lastError = meta.lastError
       } catch {
-        return status
+        // ignore meta read errors
       }
+      if (!out.ok || !out.remote) {
+        out.setupHint = toStructuredSetupHint({
+          code: !out.ok ? 'E_SYNC_UNAVAILABLE' : 'E_SYNC_NO_REMOTE',
+          summary: !out.ok ? (out.error || '会话同步后端尚未就绪。') : '尚未配置跨设备同步远端仓库（remote 为空）。',
+          nextAction: '在 dsh-session-sync 配置中设置 remote（Git 远端或加密同步端）后运行 /sync 验证。',
+        })
+      }
+      // 工具结果必须是 lossless JSON：collectStatus 的 head/remoteHead/error
+      // 在空仓库或未配置远端时是 undefined，展开后会让宿主拒绝整个结果。
+      for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key]
+      return /** @type {any} */ (out)
     },
   })
 }

@@ -44,6 +44,8 @@ dsh plugin --profile web add dsh-session-sync
 
 3. 重启 profile 后，在会话中使用 `/sync status` 检查镜像状态，随后按需执行 `/sync pull` 或 `/sync push`。
 
+> **前置认证提示**：由于底层 git 子进程以 `GIT_TERMINAL_PROMPT=0` 非交互模式运行，执行 `/sync pull` 或 `/sync push` 前请先在本机终端确认已配置好免交互 SSH Key（如 `ssh -T git@github.com`）或 Git Credential Manager，且已在配置中填写 `remote`。
+
 ## 核心能力
 
 - **不透明字节镜像与零解析**：直接搬运会话物理字节，不解析 JSONL/zstd 内容，兼容宿主后续格式演进，零额外模型调用开销。
