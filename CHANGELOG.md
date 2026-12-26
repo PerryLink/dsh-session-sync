@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- fix(pull): the first pull on a machine where `$DSH_HOME/sessions` does not exist yet no longer fails with `ENOENT`; the folder is created and the pull continues. A session root that disappears after this device has mirrored files from it still fails, so the loss is never pushed as a deletion (#50)
+
 ## [0.4.2] - 2026-12-26
 
 - fix(security): enforce fail-closed encrypted backend without plaintext fallback

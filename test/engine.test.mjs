@@ -552,3 +552,37 @@ test('fork retention: the push-time sweep prunes old committed forks, and a pull
   assert.equal(pullB2.ok, true, `B second pull failed: ${pullB2.error}`)
   await fs.access(bOldPath)
 })
+
+test('first pull on a new device creates a missing sessionRoot and restores the remote sessions', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', remotePath], { stdio: 'ignore' })
+  const events = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, events)
+  const b = await setupDevice(root, 'B', 'bbbbbbbb', remotePath, events)
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\n')
+  assert.equal((await a.engine.push()).ok, true)
+
+  await fs.rm(b.sessionRoot, { recursive: true })
+  const pull = await b.engine.pull()
+  assert.equal(pull.ok, true, `first pull failed: ${pull.error}`)
+  assert.equal(await fs.readFile(path.join(b.sessionRoot, 's1', 'log.jsonl'), 'utf8'), 'line1\n')
+})
+
+test('a sessionRoot that disappears after a push still fails and deletes nothing', { skip: !GIT_OK && 'git binary not available' }, async (t) => {
+  const { root, clean } = await makeTemp()
+  t.after(clean)
+  const remotePath = path.join(root, 'remote.git')
+  spawnSync('git', ['init', '--bare', remotePath], { stdio: 'ignore' })
+  const events = { meta: [], errors: [], forks: [] }
+  const a = await setupDevice(root, 'A', 'aaaaaaaa', remotePath, events)
+  await writeSession(a.sessionRoot, 's1/log.jsonl', 'line1\n')
+  assert.equal((await a.engine.push()).ok, true)
+
+  await fs.rm(a.sessionRoot, { recursive: true })
+  const push = await a.engine.push()
+  assert.equal(push.ok, false)
+  assert.match(String(push.error), /ENOENT/u)
+  assert.equal(await readWorktree(a.repoDir, 'sessions/s1/log.jsonl'), 'line1\n')
+})
