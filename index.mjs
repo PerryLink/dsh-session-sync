@@ -1206,19 +1206,32 @@ export function apply(ctx, config = {}) {
       }, eventGate, warn)
       if (!result.ok) warn(`auto push failed: ${result.error ?? 'unknown error'}`)
     }
+    const runFiberTask = (fn) => {
+      if (ctx.fiber?.signal?.aborted) return Promise.resolve()
+      if (typeof ctx.fiber?.task === 'function') {
+        return Promise.resolve(ctx.fiber.task(fn))
+      }
+      return Promise.resolve().then(fn)
+    }
     ctx.on('session/event', (session, event) => {
       if (event.type !== 'turn/end') return
-      void autoPush(session).catch(error => warn(`auto push failed: ${messageOf(error)}`))
+      void runFiberTask(() => autoPush(session)).catch(error => warn(`auto push failed: ${messageOf(error)}`))
     })
   }
 
-  // 周期拉取（pullIntervalMinutes > 0 时；定时器随 fiber 自动撤销）。
+  // 周期拉取（pullIntervalMinutes > 0 时；定时器随 fiber 自动撤销，0.4.0-rc.1+ 优先挂载 fiber.task/signal 保障卸载收尾）。
   if (resolved.pullIntervalMinutes > 0) {
     ctx.effect(() => {
       const timer = setInterval(() => {
-        void engine.pull().then(result => {
+        if (ctx.fiber?.signal?.aborted) return
+        const runPull = () => engine.pull().then(result => {
           if (!result.ok) warn(`periodic pull failed: ${result.error ?? 'unknown error'}`)
         })
+        if (typeof ctx.fiber?.task === 'function') {
+          void Promise.resolve(ctx.fiber.task(runPull)).catch(error => warn(`periodic pull failed: ${messageOf(error)}`))
+        } else {
+          void runPull()
+        }
       }, resolved.pullIntervalMinutes * 60_000)
       return () => clearInterval(timer)
     }, `${PLUGIN_NAME}.periodic-pull`)

@@ -20,6 +20,11 @@ dsh plugin --profile web add dsh-session-sync
 > npm 累计下载量：**22,500**（2026-08-16 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-08-16:2026-12-21/dsh-session-sync)；npm 官方口径，含 CI/镜像/爬虫）
 <!-- /automd:npm-downloads -->
 
+
+### 装完后第一句试试
+
+> 使用 dsh-session-sync 对当前工作区执行一次快速检查并输出结构化摘要。
+
 ## 简介
 
 `dsh-session-sync` 是面向 DeepSeek Harness 的纯主机端跨设备会话同步插件。它将 `$DSH_HOME/sessions` 按不透明字节镜像到专用 git 工作树并同步至你自己控制的私有 git 远端，无需第三方云服务；发生分歧时采用 append-only 三方合并保留双方版本（远端版本存为 fork 文件），支持可选 `age` 端到端远端加密与跨平台 `cwdMap` 路径投影。
@@ -45,6 +50,11 @@ dsh plugin --profile web add dsh-session-sync
 3. 重启 profile 后，在会话中使用 `/sync status` 检查镜像状态，随后按需执行 `/sync pull` 或 `/sync push`。
 
 > **前置认证提示**：由于底层 git 子进程以 `GIT_TERMINAL_PROMPT=0` 非交互模式运行，执行 `/sync pull` 或 `/sync push` 前请先在本机终端确认已配置好免交互 SSH Key（如 `ssh -T git@github.com`）或 Git Credential Manager，且已在配置中填写 `remote`。
+
+
+### 从 DSH Desktop 市场安装
+
+所有 PerryLink 插件均可在 DSH Desktop 内置市场中浏览：**市场 → 来源 → 添加来源 → 粘贴** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ 选中**。安装仍需通过市场的 npm 身份校验与你的确认。
 
 ## 核心能力
 
@@ -93,7 +103,7 @@ dsh plugin --profile web add dsh-session-sync
 ## 兼容性
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · 协议 `harness-profile` · 许可证 `Apache-2.0`
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25` · 协议 `harness-profile` · 许可证 `Apache-2.0`
 <!-- automd:compat -->
 
 ## 扩展与进阶
