@@ -1207,9 +1207,10 @@ export function apply(ctx, config = {}) {
       if (!result.ok) warn(`auto push failed: ${result.error ?? 'unknown error'}`)
     }
     const runFiberTask = (fn) => {
-      if (ctx.fiber?.signal?.aborted) return Promise.resolve()
-      if (typeof ctx.fiber?.task === 'function') {
-        return Promise.resolve(ctx.fiber.task(fn))
+      const fiber = /** @type {any} */ (ctx.fiber)
+      if (fiber?.signal?.aborted) return Promise.resolve()
+      if (typeof fiber?.task === 'function') {
+        return Promise.resolve(fiber.task(fn))
       }
       return Promise.resolve().then(fn)
     }
@@ -1223,12 +1224,13 @@ export function apply(ctx, config = {}) {
   if (resolved.pullIntervalMinutes > 0) {
     ctx.effect(() => {
       const timer = setInterval(() => {
-        if (ctx.fiber?.signal?.aborted) return
+        const fiber = /** @type {any} */ (ctx.fiber)
+        if (fiber?.signal?.aborted) return
         const runPull = () => engine.pull().then(result => {
           if (!result.ok) warn(`periodic pull failed: ${result.error ?? 'unknown error'}`)
         })
-        if (typeof ctx.fiber?.task === 'function') {
-          void Promise.resolve(ctx.fiber.task(runPull)).catch(error => warn(`periodic pull failed: ${messageOf(error)}`))
+        if (typeof fiber?.task === 'function') {
+          void Promise.resolve(fiber.task(runPull)).catch(error => warn(`periodic pull failed: ${messageOf(error)}`))
         } else {
           void runPull()
         }
