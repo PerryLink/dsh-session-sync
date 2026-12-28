@@ -21,6 +21,13 @@ declare module '@deepseek-ai/dsh-llm' {
   }
 }
 
+// DSH 0.4.0-alpha.3 / 0.4.0-rc.1 将 MessageSourceMap 合并声明来源移至 '@deepseek-ai/dsh-llm/types'。
+declare module '@deepseek-ai/dsh-llm/types' {
+  interface MessageSourceMap {
+    'dsh-session-sync': { kind: 'dsh-session-sync' } & import('@deepseek-ai/dsh-llm').ContextFormed
+  }
+}
+
 interface SessionSyncEventMap {
     /**
      * 一次推送结果（log-only）。auto 模式（turn/end）与 /sync push、

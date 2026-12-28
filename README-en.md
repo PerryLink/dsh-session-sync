@@ -44,6 +44,8 @@ dsh plugin --profile web add dsh-session-sync
 
 3. Restart the profile, run `/sync status` to inspect the mirror state, and use `/sync pull` or `/sync push` when ready.
 
+> **Auth prerequisite**: Because git runs non-interactively with `GIT_TERMINAL_PROMPT=0`, verify that your SSH key (e.g. `ssh -T git@github.com`) or Git Credential Manager works without interactive password prompts before running `/sync pull` or `/sync push`.
+
 ## Core Capabilities
 
 - **Opaque-Byte Mirroring**: Copies session files verbatim without parsing JSONL/zstd internals, staying forward-compatible with harness storage changes at zero model-call overhead.
@@ -91,7 +93,7 @@ The 8 most common configuration keys are listed below. For all 27 keys, defaults
 ## Compatibility
 
 <!-- automd:compat -->
-DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Protocol `harness-profile` · License `Apache-2.0`
+DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · Protocol `harness-profile` · License `Apache-2.0`
 <!-- automd:compat -->
 
 ## Extensions & Advanced Usage
