@@ -78,6 +78,7 @@ import {
   readProjectionState,
 } from './lib/projection.mjs'
 import { readSessionHeader } from './lib/sessionlog.mjs'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export const name = PLUGIN_NAME
 
@@ -794,7 +795,7 @@ export async function forkLiveSession(ctx, source, childId = SessionId(`session-
  * @param {Partial<Config>} [config] - 插件配置。
  */
 export function apply(ctx, config = {}) {
-  if (ctx?.fiber?.isDisposed || ctx?.fiber?.signal?.aborted) return
+  if (!isFiberLive(ctx)) return
   const resolved = resolveConfig(config)
   if (resolved.enabled === false) return
 
@@ -1157,7 +1158,7 @@ export function apply(ctx, config = {}) {
   // --- sync_* 模型工具（Consumer；tools 服务存在时才注册，随 fiber 卸载撤销）。
   if (resolved.registerTools) {
     ctx.inject(['tools'], (toolCtx) => {
-      if (toolCtx?.fiber?.isDisposed || toolCtx?.fiber?.signal?.aborted) return
+      if (!isFiberLive(toolCtx)) return
       const registerTools = () => {
         const disposers = [
           toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta)),
