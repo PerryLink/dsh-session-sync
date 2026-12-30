@@ -475,6 +475,7 @@ export function makeSyncStatusTool(engine, readMeta) {
         return [{ type: 'text', text: `${base}${hint}` }]
       },
     },
+    isConcurrencySafe: () => true,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const status = await engine.status()
@@ -540,6 +541,7 @@ export function makeSyncPullTool(deps) {
         return [{ type: 'text', text: renderPull(value) }]
       },
     },
+    isConcurrencySafe: () => false,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const verdict = await confirmSync(
@@ -606,6 +608,7 @@ export function makeSyncPushTool(deps) {
         return [{ type: 'text', text: renderPush(value) }]
       },
     },
+    isConcurrencySafe: () => false,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const verdict = await confirmSync(
@@ -676,6 +679,7 @@ export function makeSyncPruneTool(deps) {
         return [{ type: 'text', text: renderPrune(value) }]
       },
     },
+    isConcurrencySafe: (args) => args?.apply !== true,
     async execute(args, exec) {
       exec.signal?.throwIfAborted()
       const apply = args?.apply === true
@@ -790,6 +794,7 @@ export async function forkLiveSession(ctx, source, childId = SessionId(`session-
  * @param {Partial<Config>} [config] - 插件配置。
  */
 export function apply(ctx, config = {}) {
+  if (ctx?.fiber?.isDisposed || ctx?.fiber?.signal?.aborted) return
   const resolved = resolveConfig(config)
   if (resolved.enabled === false) return
 
@@ -1152,10 +1157,25 @@ export function apply(ctx, config = {}) {
   // --- sync_* 模型工具（Consumer；tools 服务存在时才注册，随 fiber 卸载撤销）。
   if (resolved.registerTools) {
     ctx.inject(['tools'], (toolCtx) => {
-      toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta))
-      toolCtx.tools.register(makeSyncPullTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
-      toolCtx.tools.register(makeSyncPushTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
-      toolCtx.tools.register(makeSyncPruneTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
+      if (toolCtx?.fiber?.isDisposed || toolCtx?.fiber?.signal?.aborted) return
+      const registerTools = () => {
+        const disposers = [
+          toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta)),
+          toolCtx.tools.register(makeSyncPullTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+          toolCtx.tools.register(makeSyncPushTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+          toolCtx.tools.register(makeSyncPruneTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+        ]
+        return () => {
+          for (let i = disposers.length - 1; i >= 0; i--) {
+            if (typeof disposers[i] === 'function') disposers[i]()
+          }
+        }
+      }
+      if (typeof toolCtx.effect === 'function') {
+        toolCtx.effect(registerTools, 'dsh-session-sync: tools')
+      } else {
+        registerTools()
+      }
     })
   }
 
@@ -1207,7 +1227,7 @@ export function apply(ctx, config = {}) {
       if (!result.ok) warn(`auto push failed: ${result.error ?? 'unknown error'}`)
     }
     const isFiberDead = (fiber) =>
-      (typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted === true
+      fiber?.isDisposed === true || (typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted === true
     const runFiberTask = (fn) => {
       const fiber = /** @type {any} */ (ctx.fiber)
       if (isFiberDead(fiber)) return Promise.resolve()
@@ -1217,6 +1237,8 @@ export function apply(ctx, config = {}) {
       return Promise.resolve().then(fn)
     }
     ctx.on('session/event', (session, event) => {
+      const eventFiber = /** @type {any} */ (ctx.fiber)
+      if (eventFiber?.isDisposed || eventFiber?.signal?.aborted) return
       if (event.type !== 'turn/end') return
       void runFiberTask(() => autoPush(session)).catch(error => warn(`auto push failed: ${messageOf(error)}`))
     })
@@ -1227,7 +1249,7 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => {
       const timer = setInterval(() => {
         const fiber = /** @type {any} */ (ctx.fiber)
-        if ((typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted) return
+        if (fiber?.isDisposed || (typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted) return
         const runPull = () => engine.pull().then(result => {
           if (!result.ok) warn(`periodic pull failed: ${result.error ?? 'unknown error'}`)
         })
@@ -1237,6 +1259,7 @@ export function apply(ctx, config = {}) {
           void runPull()
         }
       }, resolved.pullIntervalMinutes * 60_000)
+      timer.unref?.()
       return () => clearInterval(timer)
     }, `${PLUGIN_NAME}.periodic-pull`)
   }

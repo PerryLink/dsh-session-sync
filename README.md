@@ -23,7 +23,7 @@ dsh plugin --profile web add dsh-session-sync
 
 ### 装完后第一句试试
 
-> 使用 dsh-session-sync 对当前工作区执行一次快速检查并输出结构化摘要。
+> 输入 `/sync status` 查看当前会话镜像分支、远端同步状态与未提交变更，或调用 `sync_status` 工具获取结构化同步摘要。
 
 ## 简介
 
@@ -103,8 +103,8 @@ dsh plugin --profile web add dsh-session-sync
 ## 兼容性
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` · Node `>=24.9.0 <25 || >=26.13.1` · 协议 `harness-profile` · 许可证 `Apache-2.0`
-<!-- automd:compat -->
+DSH `>=0.4.0-rc.1 <0.5.0-0`（已对齐 `0.4.1-alpha.1` PTC 默认模式：只读 `sync_status` 标注 `isConcurrencySafe`）· Node `^24.22.3 || >=26.13.1` · 协议 `harness-profile` · 许可证 `Apache-2.0` · 最近核验 `dsh-v0.4.1-alpha.1`（2026-12-29）
+<!-- /automd:compat -->
 
 ## 扩展与进阶
 
@@ -133,3 +133,4 @@ pnpm run check
 基于 [Apache-2.0](LICENSE) 许可证开源。
 
 <!-- automd:footer -->
+<!-- /automd:footer -->
