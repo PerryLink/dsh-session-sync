@@ -78,6 +78,7 @@ import {
   readProjectionState,
 } from './lib/projection.mjs'
 import { readSessionHeader } from './lib/sessionlog.mjs'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export const name = PLUGIN_NAME
 
@@ -475,6 +476,7 @@ export function makeSyncStatusTool(engine, readMeta) {
         return [{ type: 'text', text: `${base}${hint}` }]
       },
     },
+    isConcurrencySafe: () => true,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const status = await engine.status()
@@ -540,6 +542,7 @@ export function makeSyncPullTool(deps) {
         return [{ type: 'text', text: renderPull(value) }]
       },
     },
+    isConcurrencySafe: () => false,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const verdict = await confirmSync(
@@ -606,6 +609,7 @@ export function makeSyncPushTool(deps) {
         return [{ type: 'text', text: renderPush(value) }]
       },
     },
+    isConcurrencySafe: () => false,
     async execute(_args, exec) {
       exec.signal?.throwIfAborted()
       const verdict = await confirmSync(
@@ -676,6 +680,7 @@ export function makeSyncPruneTool(deps) {
         return [{ type: 'text', text: renderPrune(value) }]
       },
     },
+    isConcurrencySafe: (args) => args?.apply !== true,
     async execute(args, exec) {
       exec.signal?.throwIfAborted()
       const apply = args?.apply === true
@@ -790,6 +795,7 @@ export async function forkLiveSession(ctx, source, childId = SessionId(`session-
  * @param {Partial<Config>} [config] - 插件配置。
  */
 export function apply(ctx, config = {}) {
+  if (!isFiberLive(ctx)) return
   const resolved = resolveConfig(config)
   if (resolved.enabled === false) return
 
@@ -1152,10 +1158,25 @@ export function apply(ctx, config = {}) {
   // --- sync_* 模型工具（Consumer；tools 服务存在时才注册，随 fiber 卸载撤销）。
   if (resolved.registerTools) {
     ctx.inject(['tools'], (toolCtx) => {
-      toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta))
-      toolCtx.tools.register(makeSyncPullTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
-      toolCtx.tools.register(makeSyncPushTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
-      toolCtx.tools.register(makeSyncPruneTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger }))
+      if (!isFiberLive(toolCtx)) return
+      const registerTools = () => {
+        const disposers = [
+          toolCtx.tools.register(makeSyncStatusTool(engine, ensureMeta)),
+          toolCtx.tools.register(makeSyncPullTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+          toolCtx.tools.register(makeSyncPushTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+          toolCtx.tools.register(makeSyncPruneTool({ engine, ctx, confirmVia: resolved.confirmVia, eventGate, logger })),
+        ]
+        return () => {
+          for (let i = disposers.length - 1; i >= 0; i--) {
+            if (typeof disposers[i] === 'function') disposers[i]()
+          }
+        }
+      }
+      if (typeof toolCtx.effect === 'function') {
+        toolCtx.effect(registerTools, 'dsh-session-sync: tools')
+      } else {
+        registerTools()
+      }
     })
   }
 
@@ -1206,26 +1227,30 @@ export function apply(ctx, config = {}) {
       }, eventGate, warn)
       if (!result.ok) warn(`auto push failed: ${result.error ?? 'unknown error'}`)
     }
+    const isFiberDead = (fiber) =>
+      fiber?.isDisposed === true || (typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted === true
     const runFiberTask = (fn) => {
       const fiber = /** @type {any} */ (ctx.fiber)
-      if (fiber?.signal?.aborted) return Promise.resolve()
+      if (isFiberDead(fiber)) return Promise.resolve()
       if (typeof fiber?.task === 'function') {
         return Promise.resolve(fiber.task(fn))
       }
       return Promise.resolve().then(fn)
     }
     ctx.on('session/event', (session, event) => {
+      const eventFiber = /** @type {any} */ (ctx.fiber)
+      if (eventFiber?.isDisposed || eventFiber?.signal?.aborted) return
       if (event.type !== 'turn/end') return
       void runFiberTask(() => autoPush(session)).catch(error => warn(`auto push failed: ${messageOf(error)}`))
     })
   }
 
-  // 周期拉取（pullIntervalMinutes > 0 时；定时器随 fiber 自动撤销，0.4.0-rc.1+ 优先挂载 fiber.task/signal 保障卸载收尾）。
+  // 周期拉取（pullIntervalMinutes > 0 时；定时器随 fiber 自动撤销，0.4.0-rc.1+ / 0.4.1-alpha.1 优先检查 fiber.isLive 与 fiber.task/signal 保障卸载收尾）。
   if (resolved.pullIntervalMinutes > 0) {
     ctx.effect(() => {
       const timer = setInterval(() => {
         const fiber = /** @type {any} */ (ctx.fiber)
-        if (fiber?.signal?.aborted) return
+        if (fiber?.isDisposed || (typeof fiber?.isLive === 'boolean' && !fiber.isLive) || fiber?.signal?.aborted) return
         const runPull = () => engine.pull().then(result => {
           if (!result.ok) warn(`periodic pull failed: ${result.error ?? 'unknown error'}`)
         })
@@ -1235,6 +1260,7 @@ export function apply(ctx, config = {}) {
           void runPull()
         }
       }, resolved.pullIntervalMinutes * 60_000)
+      timer.unref?.()
       return () => clearInterval(timer)
     }, `${PLUGIN_NAME}.periodic-pull`)
   }

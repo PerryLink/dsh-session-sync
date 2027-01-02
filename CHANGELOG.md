@@ -6,6 +6,11 @@
 
 - fix(pull): the first pull on a machine where `$DSH_HOME/sessions` does not exist yet no longer fails with `ENOENT`; the folder is created and the pull continues. A session root that disappears after this device has mirrored files from it still fails, so the loss is never pushed as a deletion (#50)
 
+## [0.4.5] - 2027-01-02
+
+- Docs: standardize the 11-language READMEs, market docs, and documentation gate.
+- Release: patch version bump.
+
 ## [0.4.4] - 2026-12-28
 
 - Compatibility: fix DSH `0.4.0-rc.1` typecheck/CI gates and republish.
