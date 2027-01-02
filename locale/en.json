@@ -2,6 +2,6 @@
   "meta": {
     "title": "Session Sync",
     "description": "Mirror your DeepSeek Harness session store into a git repository you control for cross-device sync, append-only three-way merge with keep-both fork preservation, and optional age encryption.",
-    "detail": "README-en.md"
+    "detail": "docs/MARKET-en.md"
   }
 }
